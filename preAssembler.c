@@ -37,7 +37,7 @@ FILE* pre_assemble(FILE* file)
 {
     int foundError = 0;
     int inMacro = 0;
-    int line = 1;
+    int lineNumbder = 1;
 
     FILE* pre_assemble_file = fopen("<filename>.am", "w+");
     if (pre_assemble_file == NULL)
@@ -48,48 +48,48 @@ FILE* pre_assemble(FILE* file)
     // while file not end {
     char buffer[MAX_LINE_LENGTH] = {0};
     fgets(buffer, MAX_LINE_LENGTH, file);
-    line++;
+    lineNumbder++;
 
-    char* word = skip_spaces(buffer);
-    if (*word == ';')
+    char* ptr = skip_spaces(buffer);
+    if (*ptr == ';')
     {
         // skip line
     }
-    else if (is_first_word_equal(word, "table") == 0)
+    else if (is_first_word_equal(ptr, "table") == 0)
     {
-        word = skip_word(word);
-        word = skip_spaces(word);
-        if (*word != '\n') // add eof handle
+        ptr = skip_word(ptr);
+        ptr = skip_spaces(ptr);
+        if (*ptr != '\n') // add eof handle
         {
             foundError = 1;
-            printf("Found error in line %d. Character appear in the same line as macro!\n", line);
+            printf("Found error in line %d. Character appear in the same line as macro!\n", lineNumbder);
         } else
         {
             // write from macro table to file
         }
     }
-    else if (is_first_word_equal(word, "mcro") == 0)
+    else if (is_first_word_equal(ptr, "mcro") == 0)
     {
-        word = skip_word(word);
-        word = skip_spaces(word);
+        ptr = skip_word(ptr);
+        ptr = skip_spaces(ptr);
         // take second word as macro name
-        word = skip_word(word);
-        word = skip_spaces(word);
-        if (*word != '\n') // add eof handle
+        ptr = skip_word(ptr);
+        ptr = skip_spaces(ptr);
+        if (*ptr != '\n') // add eof handle
         {
             foundError = 1;
-            printf("Found error in line %d. Character appear in the same line as macro decleration!\n", line);
+            printf("Found error in line %d. Character appear in the same line as macro decleration!\n", lineNumbder);
         }
         inMacro = 1;
     }
-    else if (is_first_word_equal(word, "mcroend") == 0)
+    else if (is_first_word_equal(ptr, "mcroend") == 0)
     {
-        word = skip_word(word);
-        word = skip_spaces(word);
-        if (*word != '\n') // add eof handle
+        ptr = skip_word(ptr);
+        ptr = skip_spaces(ptr);
+        if (*ptr != '\n') // add eof handle
         {
             foundError = 1;
-            printf("Found error in line %d. Character appear in the same line as macroend!\n", line);
+            printf("Found error in line %d. Character appear in the same line as macroend!\n", lineNumbder);
         }
         inMacro = 0;
     }
@@ -105,7 +105,7 @@ FILE* pre_assemble(FILE* file)
     if (buffer[MAX_LINE_LENGTH - 2] != '\n' && buffer[MAX_LINE_LENGTH - 2] != '\0')
     {
         foundError = 1;
-        printf("Found error in line %d. Line exceeds length limit!\n", line);
+        printf("Found error in line %d. Line exceeds length limit!\n", lineNumbder);
         while (buffer[MAX_LINE_LENGTH - 2] != '\n' && buffer[MAX_LINE_LENGTH - 2] != '\0')
         {
             memset(buffer, '\0', MAX_LINE_LENGTH);
@@ -119,7 +119,7 @@ FILE* pre_assemble(FILE* file)
     return pre_assemble_file;
 }
 
-int main()
+int main(int argc, char* argv[])
 {
-    printf("Hello World!\n");
+    pre_assemble(fopen(argv[1], "r"));
 }
