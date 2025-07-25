@@ -1,0 +1,15 @@
+File object
+
+constants file
+pre-assemble (macro step) file
+first walkthrough file
+second walkthrough file
+utils file/files (command names, helpers for converting to binary, helpers to to convert to base-4,line syntax errors,file
+creation,...)
+main that get the file args
+data structure that will function as a table for the labels
+
+
+
+for util
+malloc handler: u do malloc and free from it. if malloc fails it frees all saved mallocs and exit(1)
