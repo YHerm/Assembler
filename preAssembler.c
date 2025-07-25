@@ -46,7 +46,7 @@ FILE* pre_assemble(FILE* file)
     }
 
     // while file not end {
-    char buffer[MAX_LINE_LENGTH];
+    char buffer[MAX_LINE_LENGTH] = {0};
     fgets(buffer, MAX_LINE_LENGTH, file);
     line++;
 
@@ -108,6 +108,7 @@ FILE* pre_assemble(FILE* file)
         printf("Found error in line %d. Line exceeds length limit!\n", line);
         while (buffer[MAX_LINE_LENGTH - 2] != '\n' && buffer[MAX_LINE_LENGTH - 2] != '\0')
         {
+            memset(buffer, '\0', MAX_LINE_LENGTH);
             fgets(buffer, MAX_LINE_LENGTH, file);
         }
     }
