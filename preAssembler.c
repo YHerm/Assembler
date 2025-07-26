@@ -65,7 +65,7 @@ FILE* pre_assemble(FILE* file)
             printf("Found error in line %d. Character appear in the same line as macro!\n", lineNumbder);
         } else
         {
-            // write from macro table to file
+            fputs("<add macro>\n", pre_assemble_file);
         }
     }
     else if (is_first_word_equal(ptr, "mcro") == 0)
@@ -99,7 +99,7 @@ FILE* pre_assemble(FILE* file)
     }
     else if (!foundError)
     {
-        // write buffer into file
+        fputs(buffer, pre_assemble_file);
     }
 
     if (buffer[MAX_LINE_LENGTH - 2] != '\n' && buffer[MAX_LINE_LENGTH - 2] != '\0')
