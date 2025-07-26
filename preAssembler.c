@@ -37,84 +37,86 @@ FILE* pre_assemble(FILE* file)
 {
     int foundError = 0;
     int inMacro = 0;
-    int lineNumbder = 1;
+    int lineNumber = 0;
 
     FILE* pre_assemble_file = fopen("<filename>.am", "w+");
     if (pre_assemble_file == NULL)
     {
         printf("Error creating file %s\n", "<filename>");
+        return NULL;
     }
 
-    // while file not end {
     char buffer[MAX_LINE_LENGTH] = {0};
-    fgets(buffer, MAX_LINE_LENGTH, file);
-    lineNumbder++;
+    while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
+    {
+        lineNumber++;
 
-    char* ptr = skip_spaces(buffer);
-    if (*ptr == ';')
-    {
-        // skip line
-    }
-    else if (is_first_word_equal(ptr, "table") == 0)
-    {
-        ptr = skip_word(ptr);
-        ptr = skip_spaces(ptr);
-        if (*ptr != '\n') // add eof handle
+        char* ptr = skip_spaces(buffer);
+        if (*ptr == ';')
+        {
+            /* skip line */
+        }
+        else if (is_first_word_equal(ptr, "table") == 0)
+        {
+            ptr = skip_word(ptr);
+            ptr = skip_spaces(ptr);
+            if (*ptr != '\n' && *ptr != '\0')
+            {
+                foundError = 1;
+                printf("Error in line %d: Unexpected characters after macro keyword.\n", lineNumber);
+            }
+            else
+            {
+                fputs("<add macro>\n", pre_assemble_file);
+            }
+        }
+        else if (is_first_word_equal(ptr, "mcro") == 0)
+        {
+            ptr = skip_word(ptr);
+            ptr = skip_spaces(ptr);
+            /* take second word as macro name */
+            ptr = skip_word(ptr);
+            ptr = skip_spaces(ptr);
+            if (*ptr != '\n' && *ptr != '\0')
+            {
+                foundError = 1;
+                printf("Found error in line %d. Character appear in the same line as macro declaration!\n", lineNumber);
+            }
+            inMacro = 1;
+        }
+        else if (is_first_word_equal(ptr, "mcroend") == 0)
+        {
+            ptr = skip_word(ptr);
+            ptr = skip_spaces(ptr);
+            if (*ptr != '\n' && *ptr != '\0')
+            {
+                foundError = 1;
+                printf("Found error in line %d. Character appear in the same line as macroend!\n", lineNumber);
+            }
+            inMacro = 0;
+        }
+        else if (inMacro && !foundError)
+        {
+            /* macro table insert buffer */
+        }
+        else if (!foundError)
+        {
+            fputs(buffer, pre_assemble_file);
+        }
+
+        if (strchr(buffer, '\n') == NULL && !feof(file))
         {
             foundError = 1;
-            printf("Found error in line %d. Character appear in the same line as macro!\n", lineNumbder);
-        } else
-        {
-            fputs("<add macro>\n", pre_assemble_file);
+            printf("Found error in line %d. Line exceeds length limit!\n", lineNumber);
+            while (strchr(buffer, '\n') == NULL && !feof(file))
+            {
+                memset(buffer, '\0', MAX_LINE_LENGTH);
+                fgets(buffer, MAX_LINE_LENGTH, file);
+            }
         }
-    }
-    else if (is_first_word_equal(ptr, "mcro") == 0)
-    {
-        ptr = skip_word(ptr);
-        ptr = skip_spaces(ptr);
-        // take second word as macro name
-        ptr = skip_word(ptr);
-        ptr = skip_spaces(ptr);
-        if (*ptr != '\n') // add eof handle
-        {
-            foundError = 1;
-            printf("Found error in line %d. Character appear in the same line as macro decleration!\n", lineNumbder);
-        }
-        inMacro = 1;
-    }
-    else if (is_first_word_equal(ptr, "mcroend") == 0)
-    {
-        ptr = skip_word(ptr);
-        ptr = skip_spaces(ptr);
-        if (*ptr != '\n') // add eof handle
-        {
-            foundError = 1;
-            printf("Found error in line %d. Character appear in the same line as macroend!\n", lineNumbder);
-        }
-        inMacro = 0;
-    }
-    else if (inMacro && !foundError)
-    {
-        // macro table insert buffer
-    }
-    else if (!foundError)
-    {
-        fputs(buffer, pre_assemble_file);
-    }
 
-    if (buffer[MAX_LINE_LENGTH - 2] != '\n' && buffer[MAX_LINE_LENGTH - 2] != '\0')
-    {
-        foundError = 1;
-        printf("Found error in line %d. Line exceeds length limit!\n", lineNumbder);
-        while (buffer[MAX_LINE_LENGTH - 2] != '\n' && buffer[MAX_LINE_LENGTH - 2] != '\0')
-        {
-            memset(buffer, '\0', MAX_LINE_LENGTH);
-            fgets(buffer, MAX_LINE_LENGTH, file);
-        }
+        memset(buffer, '\0', MAX_LINE_LENGTH);
     }
-
-    fgets(buffer, MAX_LINE_LENGTH, file);
-   // } while end
 
     return pre_assemble_file;
 }
