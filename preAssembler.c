@@ -75,7 +75,7 @@ FILE* pre_assemble(FILE* file)
             if (*ptr != '\n' && *ptr != '\0')
             {
                 foundError = 1;
-                printf("Found error in line %d. Character appear in the same line as macro declaration!\n", lineNumber);
+                printf("Found error in line %d: Character appear in the same line as macro declaration!\n", lineNumber);
             }
             inMacro = 1;
         }
@@ -86,7 +86,7 @@ FILE* pre_assemble(FILE* file)
             if (*ptr != '\n' && *ptr != '\0')
             {
                 foundError = 1;
-                printf("Found error in line %d. Character appear in the same line as macroend!\n", lineNumber);
+                printf("Found error in line %d: Character appear in the same line as macroend!\n", lineNumber);
             }
             inMacro = 0;
         }
@@ -102,7 +102,7 @@ FILE* pre_assemble(FILE* file)
         if (strchr(buffer, '\n') == NULL && !feof(file))
         {
             foundError = 1;
-            printf("Found error in line %d. Line exceeds length limit!\n", lineNumber);
+            printf("Found error in line %d: Line exceeds length limit!\n", lineNumber);
             while (strchr(buffer, '\n') == NULL && !feof(file))
             {
                 memset(buffer, '\0', MAX_LINE_LENGTH);
@@ -111,6 +111,12 @@ FILE* pre_assemble(FILE* file)
         }
 
         memset(buffer, '\0', MAX_LINE_LENGTH);
+    }
+
+    if (foundError)
+    {
+        remove("<filename>.am");
+        return NULL;
     }
 
     return pre_assemble_file;
