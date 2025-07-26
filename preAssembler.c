@@ -29,7 +29,8 @@ Macro* get_if_in_list(List* list, char* word)
 
 int is_saved_word(char* word, char* saved_words[], int len)
 {
-    for (int i = 0; i < len; i++)
+    int i;
+    for (i = 0; i < len; i++)
     {
         if (is_first_word_equal(word, saved_words[i]))
         {
@@ -50,6 +51,7 @@ FILE* pre_assemble(FILE* file, char* filename)
     char* ptr;
     List list = {NULL, NULL};
     Macro* current_macro = NULL;
+    int name_len = 0;
 
     char* fullFilename = add_extension(filename, "am");
 
@@ -111,7 +113,7 @@ FILE* pre_assemble(FILE* file, char* filename)
                         exit(1);
                     }
 
-                    int name_len = ptr - word_begin;
+                    name_len = ptr - word_begin;
                     new_macro->name = malloc(name_len + 1);
                     if (!new_macro->name) {
                         printf("Memory allocation failed for name\n");
@@ -150,7 +152,7 @@ FILE* pre_assemble(FILE* file, char* filename)
         {
             int old_len = strlen(current_macro->buffer);
             int line_len = strlen(buffer);
-            char *temp = realloc(current_macro->buffer, old_len + line_len + 1); // +1 for '\n' or '\0'
+            char *temp = realloc(current_macro->buffer, old_len + line_len + 1); /* +1 for '\n' or '\0' */
             if (!temp) {
                 printf("Memory allocation failed during macro append\n");
                 /* free all */
