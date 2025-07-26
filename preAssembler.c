@@ -26,7 +26,7 @@ FILE* pre_assemble(FILE* file, char* filename)
         lineNumber++;
 
         ptr = skip_spaces(buffer);
-        if (*ptr == ';')
+        if (*ptr == ';' || *ptr == '\n' || *ptr == '\0')
         {
             /* skip line */
         }
