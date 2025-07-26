@@ -1,9 +1,3 @@
-// EOF Handle
-// Case macro creation
-// Case copy macro
-// Macro table
-
-
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
@@ -38,6 +32,8 @@ FILE* pre_assemble(FILE* file)
     int foundError = 0;
     int inMacro = 0;
     int lineNumber = 0;
+    char buffer[MAX_LINE_LENGTH] = {0};
+    char* ptr;
 
     FILE* pre_assemble_file = fopen("<filename>.am", "w+");
     if (pre_assemble_file == NULL)
@@ -46,31 +42,30 @@ FILE* pre_assemble(FILE* file)
         return NULL;
     }
 
-    char buffer[MAX_LINE_LENGTH] = {0};
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
     {
         lineNumber++;
 
-        char* ptr = skip_spaces(buffer);
+        ptr = skip_spaces(buffer);
         if (*ptr == ';')
         {
             /* skip line */
         }
-        else if (is_first_word_equal(ptr, "table") == 0)
+        else if (is_first_word_equal(ptr, "table"))
         {
             ptr = skip_word(ptr);
             ptr = skip_spaces(ptr);
             if (*ptr != '\n' && *ptr != '\0')
             {
                 foundError = 1;
-                printf("Error in line %d: Unexpected characters after macro keyword.\n", lineNumber);
+                printf("Found error in line %d: Unexpected characters after macro keyword!\n", lineNumber);
             }
             else
             {
                 fputs("<add macro>\n", pre_assemble_file);
             }
         }
-        else if (is_first_word_equal(ptr, "mcro") == 0)
+        else if (is_first_word_equal(ptr, "mcro"))
         {
             ptr = skip_word(ptr);
             ptr = skip_spaces(ptr);
@@ -84,7 +79,7 @@ FILE* pre_assemble(FILE* file)
             }
             inMacro = 1;
         }
-        else if (is_first_word_equal(ptr, "mcroend") == 0)
+        else if (is_first_word_equal(ptr, "mcroend"))
         {
             ptr = skip_word(ptr);
             ptr = skip_spaces(ptr);
@@ -124,4 +119,5 @@ FILE* pre_assemble(FILE* file)
 int main(int argc, char* argv[])
 {
     pre_assemble(fopen(argv[1], "r"));
+    return 0;
 }
