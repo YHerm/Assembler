@@ -1,18 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-
-char* add_extension(char* filename, char* extension)
-{
-    char* fullFilename = malloc(strlen(filename) + strlen(extension) + 1);
-    if (fullFilename == NULL)
-    {
-        printf("Malloc error\n");
-        return NULL;
-    }
-    sprintf(fullFilename, "%s.%s", filename, extension);
-    return fullFilename;
-}
+#include "strutil.h"
+#include "preAssembler.h"
 
 int main(int argc, char *argv[]) {
     int i;
@@ -38,6 +27,7 @@ int main(int argc, char *argv[]) {
         }
 
         printf("Opened file: %s\n", fullFilename); /* assemble */
+        pre_assemble(filePointer, argv[i]);
         free(fullFilename);
         fclose(filePointer);
     }

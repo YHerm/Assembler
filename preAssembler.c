@@ -1,33 +1,10 @@
-#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
+#include "strutil.h"
 
 #define MAX_LINE_LENGTH 81
 
-char* skip_spaces(char* str)
-{
-    while (*str && isspace(*str) && *str != '\n') str++;
-    return str;
-}
-
-char* skip_word(char* str)
-{
-    while (*str && (!isspace(*str) || *str == '\n')) str++;
-    return str;
-}
-
-int is_first_word_equal(char* str1, char* str2)
-{
-    while (*str1 && !isspace(*str1) && *str2 && !isspace(*str2))
-    {
-        if (*str1 != *str2) return 0;
-        str1++;
-        str2++;
-    }
-    return (*str1 == '\0' || isspace(*str1)) && (*str2 == '\0' || isspace(*str2)) ? 1 : 0;
-}
-
-FILE* pre_assemble(FILE* file)
+FILE* pre_assemble(FILE* file, char* filename)
 {
     int foundError = 0;
     int inMacro = 0;
@@ -35,10 +12,12 @@ FILE* pre_assemble(FILE* file)
     char buffer[MAX_LINE_LENGTH] = {0};
     char* ptr;
 
-    FILE* pre_assemble_file = fopen("<filename>.am", "w+");
+    char* fullFilename = add_extension(filename, "am");
+
+    FILE* pre_assemble_file = fopen(fullFilename, "w+");
     if (pre_assemble_file == NULL)
     {
-        printf("Error creating file %s\n", "<filename>");
+        printf("Error creating file %s\n", fullFilename);
         return NULL;
     }
 
@@ -115,15 +94,9 @@ FILE* pre_assemble(FILE* file)
 
     if (foundError)
     {
-        remove("<filename>.am");
+        remove(fullFilename);
         return NULL;
     }
 
     return pre_assemble_file;
-}
-
-int main(int argc, char* argv[])
-{
-    pre_assemble(fopen(argv[1], "r"));
-    return 0;
 }
