@@ -52,6 +52,9 @@ FILE* pre_assemble(FILE* file, char* filename)
     List list = {NULL, NULL};
     Macro* current_macro = NULL;
     int name_len = 0;
+    int old_len = 0;
+    int line_len = 0;
+    char *temp;
 
     char* fullFilename = add_extension(filename, "am");
 
@@ -145,14 +148,18 @@ FILE* pre_assemble(FILE* file, char* filename)
                 foundError = 1;
                 printf("Found error in line %d: Character appear in the same line as macroend!\n", lineNumber);
             }
-            insert_node(&list, current_macro);
+            if (current_macro != NULL)
+            {
+                insert_node(&list, current_macro);
+                current_macro = NULL;
+            }
             inMacro = 0;
         }
         else if (inMacro && !foundError)
         {
-            int old_len = strlen(current_macro->buffer);
-            int line_len = strlen(buffer);
-            char *temp = realloc(current_macro->buffer, old_len + line_len + 1); /* +1 for '\n' or '\0' */
+            old_len = strlen(current_macro->buffer);
+            line_len = strlen(buffer);
+            temp = realloc(current_macro->buffer, old_len + line_len + 1); /* +1 for '\n' or '\0' */
             if (!temp) {
                 printf("Memory allocation failed during macro append\n");
                 /* free all */
