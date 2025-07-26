@@ -1,16 +1,55 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "strutil.h"
+#include "listutil.h"
 
 #define MAX_LINE_LENGTH 81
 
+typedef struct Macro
+{
+    char* name;
+    char* buffer;
+} Macro;
+
+Macro* get_if_in_list(List* list, char* word)
+{
+    Node* ptr = list->head;
+    while (ptr != NULL)
+    {
+        Macro* macro = ptr->data;
+        if (is_first_word_equal(macro->name, word))
+        {
+            return macro;
+        }
+        ptr = ptr->next;
+    }
+    return NULL;
+}
+
+int is_saved_word(char* word, char* saved_words[], int len)
+{
+    for (int i = 0; i < len; i++)
+    {
+        if (is_first_word_equal(word, saved_words[i]))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 FILE* pre_assemble(FILE* file, char* filename)
 {
+    char* saved_words[] = {"if", "int"}; /* need to complete */
+    int saved_words_len = sizeof(saved_words) / sizeof(saved_words[0]);
     int foundError = 0;
     int inMacro = 0;
     int lineNumber = 0;
     char buffer[MAX_LINE_LENGTH] = {0};
     char* ptr;
+    List list = {NULL, NULL};
+    Macro* current_macro = NULL;
 
     char* fullFilename = add_extension(filename, "am");
 
@@ -30,7 +69,7 @@ FILE* pre_assemble(FILE* file, char* filename)
         {
             /* skip line */
         }
-        else if (is_first_word_equal(ptr, "table"))
+        else if (!inMacro && (current_macro = get_if_in_list(&list, buffer)) != NULL)
         {
             ptr = skip_word(ptr);
             ptr = skip_spaces(ptr);
@@ -41,22 +80,59 @@ FILE* pre_assemble(FILE* file, char* filename)
             }
             else
             {
-                fputs("<add macro>\n", pre_assemble_file);
+                fputs(current_macro->buffer, pre_assemble_file);
             }
         }
         else if (is_first_word_equal(ptr, "mcro"))
         {
             ptr = skip_word(ptr);
             ptr = skip_spaces(ptr);
-            /* take second word as macro name */
-            ptr = skip_word(ptr);
-            ptr = skip_spaces(ptr);
-            if (*ptr != '\n' && *ptr != '\0')
+            if (is_saved_word(ptr, saved_words, saved_words_len))
             {
                 foundError = 1;
-                printf("Found error in line %d: Character appear in the same line as macro declaration!\n", lineNumber);
+                printf("Found error in line %d: Macro name is illegal!\n", lineNumber);
             }
-            inMacro = 1;
+            else
+            {
+                char* word_begin = ptr;
+                ptr = skip_word(ptr);
+                ptr = skip_spaces(ptr);
+                if (*ptr != '\n' && *ptr != '\0')
+                {
+                    foundError = 1;
+                    printf("Found error in line %d: Character appear in the same line as macro declaration!\n", lineNumber);
+                }
+                else
+                {
+                    Macro *new_macro = malloc(sizeof(Macro));
+                    if (!new_macro) {
+                        printf("Memory allocation failed\n");
+                        /* free all */
+                        exit(1);
+                    }
+
+                    int name_len = ptr - word_begin;
+                    new_macro->name = malloc(name_len + 1);
+                    if (!new_macro->name) {
+                        printf("Memory allocation failed for name\n");
+                        /* free all */
+                        exit(1);
+                    }
+                    strncpy(new_macro->name, word_begin, name_len);
+                    new_macro->name[name_len] = '\0';
+
+                    new_macro->buffer = malloc(1);
+                    if (!new_macro->buffer) {
+                        printf("Memory allocation failed for name\n");
+                        /* free all */
+                        exit(1);
+                    }
+                    new_macro->buffer[0] = '\0';
+
+                    current_macro = new_macro;
+                    inMacro = 1;
+                }
+            }
         }
         else if (is_first_word_equal(ptr, "mcroend"))
         {
@@ -67,11 +143,21 @@ FILE* pre_assemble(FILE* file, char* filename)
                 foundError = 1;
                 printf("Found error in line %d: Character appear in the same line as macroend!\n", lineNumber);
             }
+            insert_node(&list, current_macro);
             inMacro = 0;
         }
         else if (inMacro && !foundError)
         {
-            /* macro table insert buffer */
+            int old_len = strlen(current_macro->buffer);
+            int line_len = strlen(buffer);
+            char *temp = realloc(current_macro->buffer, old_len + line_len + 1); // +1 for '\n' or '\0'
+            if (!temp) {
+                printf("Memory allocation failed during macro append\n");
+                /* free all */
+                exit(1);
+            }
+            current_macro->buffer = temp;
+            strcat(current_macro->buffer, buffer);
         }
         else if (!foundError)
         {
@@ -95,8 +181,10 @@ FILE* pre_assemble(FILE* file, char* filename)
     if (foundError)
     {
         remove(fullFilename);
+        /* free all */
         return NULL;
     }
 
+    /* free all */
     return pre_assemble_file;
 }
