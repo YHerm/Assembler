@@ -19,7 +19,15 @@ int insert_node(List *list, void *data)
     return 1;
 }
 
-int free_list(List *list)
+void do_on_each_data(List *list, void (*func)(void *data)) {
+    Node* ptr = list->head;
+    while (ptr != NULL)
+    {
+        func(ptr->data);
+    }
+}
+
+void free_list(List *list)
 {
     Node *current = list->head;
     while (current != NULL) {
@@ -29,5 +37,4 @@ int free_list(List *list)
     }
     list->head = NULL;
     list->tail = NULL;
-    return 1;
 }

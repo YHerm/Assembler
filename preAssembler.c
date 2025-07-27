@@ -40,12 +40,38 @@ int is_saved_word(char* word, char* saved_words[], int len)
     return 0;
 }
 
+void skip_line(char buffer[], FILE* file)
+{
+    while (strchr(buffer, '\n') == NULL && !feof(file))
+    {
+        memset(buffer, '\0', MAX_LINE_LENGTH);
+        fgets(buffer, MAX_LINE_LENGTH, file);
+    }
+}
+
+int does_line_ended(char buffer[], FILE* file) {
+    return strchr(buffer, '\n') == NULL && !feof(file);
+}
+
+void free_macro(Macro *macro) {
+    free(macro->name);
+    free(macro->buffer);
+    free(macro);
+}
+
+void free_all(char* fullFilename, List* list) {
+    free(fullFilename);
+    do_on_each_data(list, free_macro);
+    free_list(list);
+}
+
+
 FILE* pre_assemble(FILE* file, char* filename)
 {
     char* saved_words[] = {"if", "int"}; /* need to complete */
     int saved_words_len = sizeof(saved_words) / sizeof(saved_words[0]);
     int foundError = 0;
-    int inMacro = 0;
+    int readingMacro = 0;
     int lineNumber = 0;
     char buffer[MAX_LINE_LENGTH] = {0};
     char* ptr;
@@ -68,17 +94,13 @@ FILE* pre_assemble(FILE* file, char* filename)
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
     {
         lineNumber++;
-
         ptr = skip_spaces(buffer);
-        if (*ptr == ';' || *ptr == '\n' || *ptr == '\0')
-        {
-            /* skip line */
-        }
-        else if (!inMacro && (current_macro = get_if_in_list(&list, buffer)) != NULL)
+
+        if (*ptr == ';' || *ptr == '\n' || *ptr == '\0'){} /* skip line */
+        else if (!readingMacro && (current_macro = get_if_in_list(&list, buffer)) != NULL)
         {
             ptr = skip_word(ptr);
-            ptr = skip_spaces(ptr);
-            if (*ptr != '\n' && *ptr != '\0')
+            if (!is_line_empty(ptr))
             {
                 foundError = 1;
                 printf("Found error in line %d: Unexpected characters after macro keyword!\n", lineNumber);
@@ -101,8 +123,7 @@ FILE* pre_assemble(FILE* file, char* filename)
             {
                 char* word_begin = ptr;
                 ptr = skip_word(ptr);
-                ptr = skip_spaces(ptr);
-                if (*ptr != '\n' && *ptr != '\0')
+                if (!is_line_empty(ptr))
                 {
                     foundError = 1;
                     printf("Found error in line %d: Character appear in the same line as macro declaration!\n", lineNumber);
@@ -112,7 +133,7 @@ FILE* pre_assemble(FILE* file, char* filename)
                     Macro *new_macro = malloc(sizeof(Macro));
                     if (!new_macro) {
                         printf("Memory allocation failed\n");
-                        /* free all */
+                        free_all(fullFilename, &list);
                         exit(1);
                     }
 
@@ -120,7 +141,8 @@ FILE* pre_assemble(FILE* file, char* filename)
                     new_macro->name = malloc(name_len + 1);
                     if (!new_macro->name) {
                         printf("Memory allocation failed for name\n");
-                        /* free all */
+                        free_all(fullFilename, &list);
+                        free(new_macro);
                         exit(1);
                     }
                     strncpy(new_macro->name, word_begin, name_len);
@@ -129,21 +151,22 @@ FILE* pre_assemble(FILE* file, char* filename)
                     new_macro->buffer = malloc(1);
                     if (!new_macro->buffer) {
                         printf("Memory allocation failed for name\n");
-                        /* free all */
+                        free_all(fullFilename, &list);
+                        free(new_macro->name);
+                        free(new_macro);
                         exit(1);
                     }
                     new_macro->buffer[0] = '\0';
 
                     current_macro = new_macro;
-                    inMacro = 1;
+                    readingMacro = 1;
                 }
             }
         }
         else if (is_first_word_equal(ptr, "mcroend"))
         {
             ptr = skip_word(ptr);
-            ptr = skip_spaces(ptr);
-            if (*ptr != '\n' && *ptr != '\0')
+            if (!is_line_empty(ptr))
             {
                 foundError = 1;
                 printf("Found error in line %d: Character appear in the same line as macroend!\n", lineNumber);
@@ -153,16 +176,16 @@ FILE* pre_assemble(FILE* file, char* filename)
                 insert_node(&list, current_macro);
                 current_macro = NULL;
             }
-            inMacro = 0;
+            readingMacro = 0;
         }
-        else if (inMacro && !foundError)
+        else if (readingMacro && !foundError)
         {
             old_len = strlen(current_macro->buffer);
             line_len = strlen(buffer);
             temp = realloc(current_macro->buffer, old_len + line_len + 1); /* +1 for '\n' or '\0' */
             if (!temp) {
                 printf("Memory allocation failed during macro append\n");
-                /* free all */
+                free_all(fullFilename, &list);
                 exit(1);
             }
             current_macro->buffer = temp;
@@ -173,27 +196,27 @@ FILE* pre_assemble(FILE* file, char* filename)
             fputs(buffer, pre_assemble_file);
         }
 
-        if (strchr(buffer, '\n') == NULL && !feof(file))
+        if (does_line_ended(buffer, file))
         {
             foundError = 1;
             printf("Found error in line %d: Line exceeds length limit!\n", lineNumber);
-            while (strchr(buffer, '\n') == NULL && !feof(file))
-            {
-                memset(buffer, '\0', MAX_LINE_LENGTH);
-                fgets(buffer, MAX_LINE_LENGTH, file);
-            }
+            skip_line(buffer, file);
         }
 
         memset(buffer, '\0', MAX_LINE_LENGTH);
     }
 
+    if (current_macro != NULL) {
+        free_macro(current_macro);
+    }
+
     if (foundError)
     {
         remove(fullFilename);
-        /* free all */
+        free_all(fullFilename, &list);
         return NULL;
     }
 
-    /* free all */
+    free_all(fullFilename, &list);
     return pre_assemble_file;
 }

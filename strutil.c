@@ -37,3 +37,8 @@ int is_first_word_equal(char* str1, char* str2)
     }
     return (*str1 == '\0' || isspace(*str1)) && (*str2 == '\0' || isspace(*str2)) ? 1 : 0;
 }
+
+int is_line_empty(char *line) {
+    line = skip_spaces(line);
+    return *line == '\n' || *line == '\0';
+}

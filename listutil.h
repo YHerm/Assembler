@@ -12,6 +12,7 @@ typedef struct List {
 } List;
 
 int insert_node(List *list, void *data);
-int free_list(List *list);
+void do_on_each_data(List *list, void (*func)(void *data));
+void free_list(List *list);
 
 #endif
