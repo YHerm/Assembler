@@ -59,7 +59,7 @@ void free_macro(Macro *macro) {
     free(macro);
 }
 
-void free_all(char* fullFilename, List* list) {
+void clean(char* fullFilename, List* list) {
     free(fullFilename);
     do_on_each_data(list, (void (*)(void *))free_macro);
     free_list(list);
@@ -134,17 +134,21 @@ FILE* pre_assemble(FILE* file, char* filename)
                     Macro *new_macro = malloc(sizeof(Macro));
                     if (!new_macro) {
                         printf("Memory allocation failed\n");
-                        free_all(fullFilename, &list);
-                        exit(1);
+                        fclose(pre_assemble_file);
+                        remove(fullFilename);
+                        clean(fullFilename, &list);
+                        return NULL;
                     }
 
                     name_len = ptr - word_begin;
                     new_macro->name = malloc(name_len + 1);
                     if (!new_macro->name) {
                         printf("Memory allocation failed for name\n");
-                        free_all(fullFilename, &list);
                         free(new_macro);
-                        exit(1);
+                        fclose(pre_assemble_file);
+                        remove(fullFilename);
+                        clean(fullFilename, &list);
+                        return NULL;
                     }
                     strncpy(new_macro->name, word_begin, name_len);
                     new_macro->name[name_len] = '\0';
@@ -152,10 +156,12 @@ FILE* pre_assemble(FILE* file, char* filename)
                     new_macro->buffer = malloc(1);
                     if (!new_macro->buffer) {
                         printf("Memory allocation failed for name\n");
-                        free_all(fullFilename, &list);
                         free(new_macro->name);
                         free(new_macro);
-                        exit(1);
+                        fclose(pre_assemble_file);
+                        remove(fullFilename);
+                        clean(fullFilename, &list);
+                        return NULL;
                     }
                     new_macro->buffer[0] = '\0';
 
@@ -186,8 +192,10 @@ FILE* pre_assemble(FILE* file, char* filename)
             temp = realloc(current_macro->buffer, old_len + line_len + 1); /* +1 for '\n' or '\0' */
             if (!temp) {
                 printf("Memory allocation failed during macro append\n");
-                free_all(fullFilename, &list);
-                exit(1);
+                fclose(pre_assemble_file);
+                remove(fullFilename);
+                clean(fullFilename, &list);
+                return NULL;
             }
             current_macro->buffer = temp;
             strcat(current_macro->buffer, buffer);
@@ -213,11 +221,12 @@ FILE* pre_assemble(FILE* file, char* filename)
 
     if (foundError)
     {
+        fclose(pre_assemble_file);
         remove(fullFilename);
-        free_all(fullFilename, &list);
+        clean(fullFilename, &list);
         return NULL;
     }
 
-    free_all(fullFilename, &list);
+    clean(fullFilename, &list);
     return pre_assemble_file;
 }
