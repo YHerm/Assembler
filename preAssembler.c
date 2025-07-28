@@ -61,7 +61,7 @@ void free_macro(Macro *macro) {
 
 void free_all(char* fullFilename, List* list) {
     free(fullFilename);
-    do_on_each_data(list, free_macro);
+    do_on_each_data(list, (void (*)(void *))free_macro);
     free_list(list);
 }
 
