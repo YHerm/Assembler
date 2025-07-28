@@ -68,7 +68,8 @@ void free_all(char* fullFilename, List* list) {
 
 FILE* pre_assemble(FILE* file, char* filename)
 {
-    char* saved_words[] = {"if", "int"}; /* need to complete */
+    char* saved_words[] = {"mov", "cmp", "add", "sub", "not", "clr", "lea", "inc", "dec", "jmp", "bne", "red", "prn", "jsr",
+    "rts", "stop", "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "PSW", ".data", ".string", ".mat", ".entry", ".extern"};
     int saved_words_len = sizeof(saved_words) / sizeof(saved_words[0]);
     int foundError = 0;
     int readingMacro = 0;
