@@ -24,6 +24,7 @@ void do_on_each_data(List *list, void (*func)(void *data)) {
     while (ptr != NULL)
     {
         func(ptr->data);
+        ptr = ptr->next;
     }
 }
 
