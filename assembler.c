@@ -6,6 +6,7 @@
 int main(int argc, char *argv[]) {
     int i;
     FILE *filePointer;
+    FILE *temp;
 
     if (argc < 2)
     {
@@ -29,7 +30,12 @@ int main(int argc, char *argv[]) {
 
         printf("Opened file: %s\n", fullFilename); /* assemble */
         free(fullFilename);
-        pre_assemble(filePointer, filename);
+
+        temp = pre_assemble(filePointer, filename);
+        fclose(filePointer);
+        if (temp == NULL) return 1;
+
+        filePointer = temp;
         fclose(filePointer);
     }
 
