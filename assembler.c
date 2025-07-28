@@ -15,7 +15,8 @@ int main(int argc, char *argv[]) {
 
     for (i = 1; i < argc; i++)
     {
-        char* fullFilename = add_extension(argv[i], "as");
+        char* filename = argv[i];
+        char* fullFilename = add_extension(filename, "as");
         if (fullFilename == NULL) return 1;
 
         filePointer = fopen(fullFilename, "r");
@@ -27,8 +28,8 @@ int main(int argc, char *argv[]) {
         }
 
         printf("Opened file: %s\n", fullFilename); /* assemble */
-        pre_assemble(filePointer, argv[i]);
         free(fullFilename);
+        pre_assemble(filePointer, filename);
         fclose(filePointer);
     }
 

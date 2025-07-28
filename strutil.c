@@ -5,7 +5,7 @@
 
 char* add_extension(char* filename, char* extension)
 {
-    char* fullFilename = malloc(strlen(filename) + strlen(extension) + 1);
+    char* fullFilename = malloc(strlen(filename) + strlen(extension) + 2); /* 1 for null-terminator '\0', 1 for . */
     if (fullFilename == NULL)
     {
         printf("Malloc error\n");
