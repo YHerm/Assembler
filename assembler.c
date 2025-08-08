@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "strutil.h"
 #include "preAssembler.h"
+#include "firstWalkthrough.h"
 
 int main(int argc, char *argv[]) {
     int i;
@@ -34,8 +35,13 @@ int main(int argc, char *argv[]) {
         temp = pre_assemble(filePointer, filename);
         fclose(filePointer);
         if (temp == NULL) return 1;
-
         filePointer = temp;
+
+        temp = walkthrough(filePointer, filename);
+        fclose(filePointer);
+        if (temp == NULL) return 1;
+        filePointer = temp;
+
         fclose(filePointer);
     }
 
