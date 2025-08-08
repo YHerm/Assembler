@@ -11,7 +11,7 @@ typedef struct Macro
     char* buffer;
 } Macro;
 
-Macro* get_if_in_list(List* list, char* word)
+Macro* get_macro_if_in_list(List* list, char* word)
 {
     Node* ptr = list->head;
     while (ptr != NULL)
@@ -76,6 +76,7 @@ FILE* pre_assemble(FILE* file, char* filename)
     char* ptr;
     List list = {NULL, NULL};
     Macro* current_macro = NULL;
+    FILE* pre_assemble_file;
     int name_len = 0;
     int old_len = 0;
     int line_len = 0;
@@ -83,7 +84,7 @@ FILE* pre_assemble(FILE* file, char* filename)
 
     char* fullFilename = add_extension(filename, "am");
     if (fullFilename == NULL) return NULL;
-    FILE* pre_assemble_file = fopen(fullFilename, "w+");
+    pre_assemble_file = fopen(fullFilename, "w+");
     if (pre_assemble_file == NULL)
     {
         printf("Error creating file %s\n", fullFilename);
@@ -96,7 +97,7 @@ FILE* pre_assemble(FILE* file, char* filename)
         ptr = skip_spaces(buffer);
 
         if (*ptr == ';' || *ptr == '\n' || *ptr == '\0'){} /* skip line */
-        else if (!readingMacro && (current_macro = get_if_in_list(&list, buffer)) != NULL)
+        else if (!readingMacro && (current_macro = get_macro_if_in_list(&list, buffer)) != NULL)
         {
             ptr = skip_word(ptr);
             if (!is_line_empty(ptr))

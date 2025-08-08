@@ -17,7 +17,7 @@ typedef struct Symbol
     int type;
 } Symbol;
 
-Symbol* get_if_in_list(List* list, char* word)
+Symbol* get_symbol_if_in_list(List* list, char* word)
 {
     Node* ptr = list->head;
     while (ptr != NULL)
@@ -42,15 +42,47 @@ int is_symbol(char* ptr)
     return 0;
 }
 
+int is_valid_symbol(char* symbol)
+{
+    int symbol_len = 1;
+
+    if (!isalpha(symbol[0]))
+    {
+        printf("Found error: Symbol must start with an 'abc' character! %s\n", symbol);
+        return 0;
+    }
+    while (symbol[symbol_len] != ':')
+    {
+        if (symbol_len == MAX_SYMBOL_LENGTH)
+        {
+            printf("Found error: Symbol must be %d or less characters! %s\n", MAX_SYMBOL_LENGTH, symbol);
+            return 0;
+        }
+        if (!isdigit(symbol[symbol_len]) && !isalpha(symbol[symbol_len]))
+        {
+            printf("Found error: All characters in Symbol must be an 'abc' character or a digit! %s\n", symbol);
+            return 0;
+        }
+        symbol_len++;
+    }
+    return 1;
+}
+
+void print(Symbol* symbol)
+{
+    printf("%s, %d, %d\n", symbol->name, symbol->address, symbol->type);
+}
+
 FILE* walkthrough(FILE* file)
 {
+    char* data_words[] = {".data", ".string", ".mat"};
+    int data_words_len = sizeof(data_words) / sizeof(data_words[0]);
     int IC = 0, DC = 0;
+    int symbol_len = 0;
     char buffer[MAX_LINE_LENGTH] = {0};
     char* ptr;
     List list = {NULL, NULL};
-    Symbol* current_symbol = NULL;;
-    char* data_words[] = {".data", ".string", ".mat"};
-    int data_words_len = sizeof(data_words) / sizeof(data_words[0]);
+    Symbol* current_symbol = NULL;
     int found_error = 0;
 
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
@@ -59,27 +91,7 @@ FILE* walkthrough(FILE* file)
 
         if (is_symbol(ptr))
         {
-            if (!isalpha(ptr[0]))
-            {
-                printf("Found error: Symbol must start with an 'abc' character! %s\n", buffer);
-                found_error = 1;
-            }
-            int name_len = 1;
-            while (ptr[name_len] != ':' && ! found_error)
-            {
-                if (name_len > MAX_SYMBOL_LENGTH)
-                {
-                    found_error = 1;
-                    printf("Found error: Symbol must be %d or less characters! %s\n", MAX_SYMBOL_LENGTH, buffer);
-                }
-                if (!isdigit(ptr[name_len]) && !isalpha(ptr[name_len]))
-                {
-                    found_error = 1;
-                    printf("Found error: All characters in Symbol must be an 'abc' character or a digit! %s\n", buffer);
-                }
-                name_len++;
-            }
-            if (!found_error)
+            if (is_valid_symbol(ptr))
             {
                 Symbol *new_symbol = malloc(sizeof(Symbol));
                 if (!new_symbol) {
@@ -88,17 +100,18 @@ FILE* walkthrough(FILE* file)
                     return NULL;
                 }
 
-                new_symbol->name = malloc(name_len); /* 'name_len' already bigger by one then name because of ++ on end of loop. */
+                symbol_len = skip_word(ptr) - ptr;
+                new_symbol->name = malloc(symbol_len); /* Because of ':' at end of word it already contains one char for \0 */
                 if (!new_symbol->name) {
-                    printf("Memory allocation failed for name\n");
+                    printf("Memory allocation failed\n");
                     free(new_symbol);
                     /* clean */
                     return NULL;
                 }
-                strncpy(new_symbol->name, ptr, name_len - 1);
-                new_symbol->name[name_len] = '\0';
+                strncpy(new_symbol->name, ptr, symbol_len - 1);
+                new_symbol->name[symbol_len] = '\0';
 
-                if (get_if_in_list(&list, ptr) != NULL)
+                if (get_symbol_if_in_list(&list, ptr) != NULL)
                 {
                     found_error = 1;
                     printf("Found error: Symbol named '%s' defined twice! \n", new_symbol->name);
@@ -107,15 +120,13 @@ FILE* walkthrough(FILE* file)
                     current_symbol = new_symbol;
                     insert_node(&list, current_symbol);
                 }
-            }
+            } else found_error = 1;
             ptr = skip_word(ptr);
             ptr = skip_spaces(ptr);
         }
 
         if (is_first_word_in(ptr, data_words, data_words_len))
         {
-            ptr = skip_word(ptr);
-            ptr = skip_spaces(ptr);
             if (current_symbol != NULL)
             {
                 current_symbol->address = DC;
@@ -123,4 +134,7 @@ FILE* walkthrough(FILE* file)
             }
         }
     }
+    do_on_each_data(&list, (void (*)(void *))print);
+    printf("%d%d\n", IC, found_error);
+    return NULL;
 }
