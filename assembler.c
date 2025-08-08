@@ -37,6 +37,8 @@ int main(int argc, char *argv[]) {
         if (temp == NULL) return 1;
         filePointer = temp;
 
+        rewind(filePointer);
+
         temp = walkthrough(filePointer, filename);
         fclose(filePointer);
         if (temp == NULL) return 1;

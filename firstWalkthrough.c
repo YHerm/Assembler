@@ -34,7 +34,7 @@ Symbol* get_symbol_if_in_list(List* list, char* word)
 
 int is_symbol(char* ptr)
 {
-    while (!isspace(*(ptr++)))
+    while (!isspace(*(ptr+1)))
     {
         ptr++;
     }
@@ -109,7 +109,7 @@ FILE* walkthrough(FILE* file)
                     return NULL;
                 }
                 strncpy(new_symbol->name, ptr, symbol_len - 1);
-                new_symbol->name[symbol_len] = '\0';
+                new_symbol->name[symbol_len - 1] = '\0';
 
                 if (get_symbol_if_in_list(&list, ptr) != NULL)
                 {
