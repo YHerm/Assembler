@@ -96,7 +96,6 @@ FILE* pre_assemble(FILE* file, char* filename)
     char *temp;
 
     char* fullFilename = add_extension(filename, "am");
-
     FILE* pre_assemble_file = fopen(fullFilename, "w+");
     if (pre_assemble_file == NULL)
     {
