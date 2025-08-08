@@ -1,11 +1,13 @@
 #include <stdio.h>
 #include <stdlib.h>
+
+#include "constants.h"
 #include "strutil.h"
 #include "preAssembler.h"
 #include "firstWalkthrough.h"
 
 int main(int argc, char *argv[]) {
-    int i;
+    int i, result;
     FILE *filePointer;
     FILE *temp;
 
@@ -29,19 +31,21 @@ int main(int argc, char *argv[]) {
             continue;
         }
 
-        printf("Opened file: %s\n", fullFilename); /* assemble */
+        printf("Opened file: %s\n", fullFilename);
         free(fullFilename);
 
-        temp = pre_assemble(filePointer, filename);
+        temp = pre_assemble(filePointer, filename, &result);
         fclose(filePointer);
-        if (temp == NULL) return 1;
+        if (result == MEMORY_OR_FILE_ERROR) return 1;
+        if (result == ASSEMBLE_ERROR) continue;
         filePointer = temp;
 
         rewind(filePointer);
 
-        temp = walkthrough(filePointer, filename);
+        temp = walkthrough(filePointer, &result);
         fclose(filePointer);
-        if (temp == NULL) return 1;
+        if (result == MEMORY_OR_FILE_ERROR) return 1;
+        if (result == ASSEMBLE_ERROR) continue;
         filePointer = temp;
 
         fclose(filePointer);

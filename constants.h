@@ -5,4 +5,8 @@
 #define MEMORY_START_ADDRESS 100
 #define MAX_SYMBOL_LENGTH 30
 
+#define MEMORY_OR_FILE_ERROR 2
+#define ASSEMBLE_ERROR 1
+#define GOOD 0
+
 #endif

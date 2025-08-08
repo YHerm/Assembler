@@ -73,7 +73,7 @@ void print(Symbol* symbol)
     printf("%s, %d, %d\n", symbol->name, symbol->address, symbol->type);
 }
 
-FILE* walkthrough(FILE* file)
+FILE* walkthrough(FILE* file, int* result)
 {
     char* data_words[] = {".data", ".string", ".mat"};
     int data_words_len = sizeof(data_words) / sizeof(data_words[0]);
@@ -97,6 +97,7 @@ FILE* walkthrough(FILE* file)
                 if (!new_symbol) {
                     printf("Memory allocation failed\n");
                     /* clean */
+                    *result = MEMORY_OR_FILE_ERROR;
                     return NULL;
                 }
 
@@ -106,6 +107,7 @@ FILE* walkthrough(FILE* file)
                     printf("Memory allocation failed\n");
                     free(new_symbol);
                     /* clean */
+                    *result = MEMORY_OR_FILE_ERROR;
                     return NULL;
                 }
                 strncpy(new_symbol->name, ptr, symbol_len - 1);
@@ -136,5 +138,6 @@ FILE* walkthrough(FILE* file)
     }
     do_on_each_data(&list, (void (*)(void *))print);
     printf("%d%d\n", IC, found_error);
+    *result = ASSEMBLE_ERROR;
     return NULL;
 }

@@ -64,7 +64,7 @@ void error_clean(char* fullFilename, List* list, FILE* file)
 }
 
 
-FILE* pre_assemble(FILE* file, char* filename)
+FILE* pre_assemble(FILE* file, char* filename, int* result)
 {
     char* saved_words[] = {"mov", "cmp", "add", "sub", "not", "clr", "lea", "inc", "dec", "jmp", "bne", "red", "prn", "jsr",
     "rts", "stop", "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "PSW", ".data", ".string", ".mat", ".entry", ".extern"};
@@ -83,11 +83,16 @@ FILE* pre_assemble(FILE* file, char* filename)
     char *temp;
 
     char* fullFilename = add_extension(filename, "am");
-    if (fullFilename == NULL) return NULL;
+    if (fullFilename == NULL)
+    {
+        *result = MEMORY_OR_FILE_ERROR;
+        return NULL;
+    }
     pre_assemble_file = fopen(fullFilename, "w+");
     if (pre_assemble_file == NULL)
     {
         printf("Error creating file %s\n", fullFilename);
+        *result = MEMORY_OR_FILE_ERROR;
         return NULL;
     }
 
@@ -134,6 +139,7 @@ FILE* pre_assemble(FILE* file, char* filename)
                     if (!new_macro) {
                         printf("Memory allocation failed\n");
                         error_clean(fullFilename, &list, pre_assemble_file);
+                        *result = MEMORY_OR_FILE_ERROR;
                         return NULL;
                     }
 
@@ -143,6 +149,7 @@ FILE* pre_assemble(FILE* file, char* filename)
                         printf("Memory allocation failed for name\n");
                         free(new_macro);
                         error_clean(fullFilename, &list, pre_assemble_file);
+                        *result = MEMORY_OR_FILE_ERROR;
                         return NULL;
                     }
                     strncpy(new_macro->name, word_begin, name_len);
@@ -154,6 +161,7 @@ FILE* pre_assemble(FILE* file, char* filename)
                         free(new_macro->name);
                         free(new_macro);
                         error_clean(fullFilename, &list, pre_assemble_file);
+                        *result = MEMORY_OR_FILE_ERROR;
                         return NULL;
                     }
                     new_macro->buffer[0] = '\0';
@@ -176,6 +184,7 @@ FILE* pre_assemble(FILE* file, char* filename)
                 if (!insert_node(&list, current_macro))
                 {
                     error_clean(fullFilename, &list, pre_assemble_file);
+                    *result = MEMORY_OR_FILE_ERROR;
                     return NULL;
                 }
                 current_macro = NULL;
@@ -190,6 +199,7 @@ FILE* pre_assemble(FILE* file, char* filename)
             if (!temp) {
                 printf("Memory allocation failed during macro append\n");
                 error_clean(fullFilename, &list, pre_assemble_file);
+                *result = MEMORY_OR_FILE_ERROR;
                 return NULL;
             }
             current_macro->buffer = temp;
@@ -217,9 +227,11 @@ FILE* pre_assemble(FILE* file, char* filename)
     if (foundError)
     {
         error_clean(fullFilename, &list, pre_assemble_file);
+        *result = ASSEMBLE_ERROR;
         return NULL;
     }
 
     clean_memory(fullFilename, &list);
+    *result = GOOD;
     return pre_assemble_file;
 }

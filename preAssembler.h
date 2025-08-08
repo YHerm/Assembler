@@ -3,6 +3,6 @@
 
 #include <stdio.h>
 
-FILE* pre_assemble(FILE* file, char* filename);
+FILE* pre_assemble(FILE* file, char* filename, int* result);
 
 #endif

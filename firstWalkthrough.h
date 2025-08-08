@@ -5,5 +5,5 @@
 #include <stdlib.h>
 #include <string.h>
 
-FILE* walkthrough(FILE* file, char* filename);
+FILE* walkthrough(FILE* file, int* result);
 #endif
