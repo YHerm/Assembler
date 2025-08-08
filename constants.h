@@ -1,0 +1,8 @@
+#ifndef CONSTANTS_H
+#define CONSTANTS_H
+
+#define MAX_LINE_LENGTH 81
+#define MEMORY_START_ADDRESS 100
+#define MAX_SYMBOL_LENGTH 30
+
+#endif

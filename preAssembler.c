@@ -3,8 +3,7 @@
 #include <string.h>
 #include "strutil.h"
 #include "listutil.h"
-
-#define MAX_LINE_LENGTH 81
+#include "constants.h"
 
 typedef struct Macro
 {
@@ -25,19 +24,6 @@ Macro* get_if_in_list(List* list, char* word)
         ptr = ptr->next;
     }
     return NULL;
-}
-
-int is_saved_word(char* word, char* saved_words[], int len)
-{
-    int i;
-    for (i = 0; i < len; i++)
-    {
-        if (is_first_word_equal(word, saved_words[i]))
-        {
-            return 1;
-        }
-    }
-    return 0;
 }
 
 void skip_line(char buffer[], FILE* file)
@@ -126,7 +112,7 @@ FILE* pre_assemble(FILE* file, char* filename)
         {
             ptr = skip_word(ptr);
             ptr = skip_spaces(ptr);
-            if (is_saved_word(ptr, saved_words, saved_words_len))
+            if (is_first_word_in(ptr, saved_words, saved_words_len))
             {
                 foundError = 1;
                 printf("Found error in line %d: Macro name is illegal!\n", lineNumber);

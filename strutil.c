@@ -42,3 +42,16 @@ int is_line_empty(char *line) {
     line = skip_spaces(line);
     return *line == '\n' || *line == '\0';
 }
+
+int is_first_word_in(char* word, char* words[], int len)
+{
+    int i;
+    for (i = 0; i < len; i++)
+    {
+        if (is_first_word_equal(word, words[i]))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
