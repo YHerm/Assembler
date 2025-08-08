@@ -171,7 +171,11 @@ FILE* pre_assemble(FILE* file, char* filename)
             }
             if (current_macro != NULL)
             {
-                insert_node(&list, current_macro);
+                if (!insert_node(&list, current_macro))
+                {
+                    error_clean(fullFilename, &list, pre_assemble_file);
+                    return NULL;
+                }
                 current_macro = NULL;
             }
             readingMacro = 0;

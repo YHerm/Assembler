@@ -36,7 +36,6 @@ int main(int argc, char *argv[]) {
         if (temp == NULL) return 1;
 
         filePointer = temp;
-        fir
         fclose(filePointer);
     }
 
