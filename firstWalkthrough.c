@@ -141,10 +141,13 @@ FILE* walkthrough(FILE* file, int* result)
                 current_symbol->type = DATA;
             }
         } /* code each type of data */
+        /* entry\extern */
+        /* code line finding and code */
 
     }
-    do_on_each_data(&list, (void (*)(void *))print);
-    printf("%d%d\n", IC, found_error);
+    do_on_each_data(&list, (void (*)(void *))print); /* delete */
+    printf("%d%d\n", IC, found_error); /* delete */
     *result = ASSEMBLE_ERROR; /* make it good */
+    /* clean */
     return NULL;
 }
