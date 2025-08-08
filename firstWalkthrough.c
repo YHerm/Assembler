@@ -91,7 +91,13 @@ FILE* walkthrough(FILE* file, int* result)
 
         if (is_symbol(ptr))
         {
-            if (is_valid_symbol(ptr))
+            char* temp = skip_word(ptr);
+            temp = skip_spaces(temp);
+            if (is_first_word_equal(temp, ".entry") || is_first_word_equal(temp, ".extern"))
+            {
+                printf("Found warning: Symbol name before entry/extern! %s\n", ptr);
+            }
+            else if (is_valid_symbol(ptr))
             {
                 Symbol *new_symbol = malloc(sizeof(Symbol));
                 if (!new_symbol) {
@@ -134,10 +140,11 @@ FILE* walkthrough(FILE* file, int* result)
                 current_symbol->address = DC;
                 current_symbol->type = DATA;
             }
-        }
+        } /* code each type of data */
+
     }
     do_on_each_data(&list, (void (*)(void *))print);
     printf("%d%d\n", IC, found_error);
-    *result = ASSEMBLE_ERROR;
+    *result = ASSEMBLE_ERROR; /* make it good */
     return NULL;
 }
