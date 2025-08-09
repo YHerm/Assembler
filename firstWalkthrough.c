@@ -214,17 +214,31 @@ FILE* walkthrough(FILE* file, int* result)
                     }
                     else
                     {
-                        while (word)
+                        char* arg = get_argument(&word);
+                        while (arg)
                         {
                             int status;
-                            double number = parse_number(word, &status);
+                            double number = parse_number(arg, &status);
                             if (status)
                             {
                                 printf("Error line %d: Non-numeric data!\n", line_number);
                                 found_error = 1;
                             }
                             else printf("%f\n", number);
-                            word = get_argument(&ptr);
+                            arg = get_argument(&word);
+                        }
+                        arg = get_argument(&ptr);
+                        while (arg)
+                        {
+                            int status;
+                            double number = parse_number(arg, &status);
+                            if (status)
+                            {
+                                printf("Error line %d: Non-numeric data!\n", line_number);
+                                found_error = 1;
+                            }
+                            else printf("%f\n", number);
+                            arg = get_argument(&ptr);
                         }
                     }
 
