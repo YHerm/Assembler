@@ -165,6 +165,13 @@ FILE* walkthrough(FILE* file, int* result)
                 current_symbol->address = DC;
                 current_symbol->type = DATA;
             }
+
+            if (is_first_word_equal(ptr, ".data"))
+            {
+                // find number
+                // code number to array
+                // find comma or end
+            }
         } /* code each type of data */
         /* entry\extern */
         /* code line finding and code */
