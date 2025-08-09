@@ -35,11 +35,13 @@ void skip_line(char buffer[], FILE* file)
     }
 }
 
-int does_line_ended(char buffer[], FILE* file) {
+int does_line_ended(char buffer[], FILE* file)
+{
     return strchr(buffer, '\n') == NULL && !feof(file);
 }
 
-void free_macro(Macro *macro) {
+void free_macro(Macro* macro)
+{
     free(macro->name);
     free(macro->buffer);
     free(macro);
@@ -51,9 +53,10 @@ void clean_file(char* fullFilename, FILE* file)
     remove(fullFilename);
 }
 
-void clean_memory(char* fullFilename, List* list) {
+void clean_memory(char* fullFilename, List* list)
+{
     free(fullFilename);
-    do_on_each_data(list, (void (*)(void *))free_macro);
+    do_on_each_data(list, (void (*)(void*))free_macro);
     free_list(list);
 }
 
@@ -66,8 +69,11 @@ void error_clean(char* fullFilename, List* list, FILE* file)
 
 FILE* pre_assemble(FILE* file, char* filename, int* result)
 {
-    char* saved_words[] = {"mov", "cmp", "add", "sub", "not", "clr", "lea", "inc", "dec", "jmp", "bne", "red", "prn", "jsr",
-    "rts", "stop", "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "PSW", ".data", ".string", ".mat", ".entry", ".extern"};
+    char* saved_words[] = {
+        "mov", "cmp", "add", "sub", "not", "clr", "lea", "inc", "dec", "jmp", "bne", "red", "prn", "jsr",
+        "rts", "stop", "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "PSW", ".data", ".string", ".mat", ".entry", ".extern",
+        "data", "string", "mat", "entry", "extern"
+    };
     int saved_words_len = sizeof(saved_words) / sizeof(saved_words[0]);
     int found_error = 0;
     int is_reading_macro = 0;
@@ -80,7 +86,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
     int name_len = 0;
     int old_len = 0;
     int line_len = 0;
-    char *temp;
+    char* temp;
 
     char* fullFilename = add_extension(filename, "am");
     if (fullFilename == NULL)
@@ -101,7 +107,9 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
         line_number++;
         ptr = skip_spaces(buffer);
 
-        if (*ptr == ';' || *ptr == '\n' || *ptr == '\0'){} /* skip line */
+        if (*ptr == ';' || *ptr == '\n' || *ptr == '\0')
+        {
+        } /* skip line */
         else if (!is_reading_macro && (current_macro = get_macro_if_in_list(&list, buffer)) != NULL)
         {
             ptr = skip_word(ptr);
@@ -135,8 +143,9 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
                 }
                 else
                 {
-                    Macro *new_macro = malloc(sizeof(Macro));
-                    if (!new_macro) {
+                    Macro* new_macro = malloc(sizeof(Macro));
+                    if (!new_macro)
+                    {
                         printf("Memory allocation failed\n");
                         error_clean(fullFilename, &list, pre_assemble_file);
                         *result = MEMORY_OR_FILE_ERROR;
@@ -145,7 +154,8 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
 
                     name_len = ptr - word_begin;
                     new_macro->name = malloc(name_len + 1);
-                    if (!new_macro->name) {
+                    if (!new_macro->name)
+                    {
                         printf("Memory allocation failed for name\n");
                         free(new_macro);
                         error_clean(fullFilename, &list, pre_assemble_file);
@@ -156,7 +166,8 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
                     new_macro->name[name_len] = '\0';
 
                     new_macro->buffer = malloc(1);
-                    if (!new_macro->buffer) {
+                    if (!new_macro->buffer)
+                    {
                         printf("Memory allocation failed for name\n");
                         free(new_macro->name);
                         free(new_macro);
@@ -196,7 +207,8 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
             old_len = strlen(current_macro->buffer);
             line_len = strlen(buffer);
             temp = realloc(current_macro->buffer, old_len + line_len + 1); /* +1 for '\n' or '\0' */
-            if (!temp) {
+            if (!temp)
+            {
                 printf("Memory allocation failed during macro append\n");
                 error_clean(fullFilename, &list, pre_assemble_file);
                 *result = MEMORY_OR_FILE_ERROR;
@@ -220,7 +232,8 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
         memset(buffer, '\0', MAX_LINE_LENGTH);
     }
 
-    if (current_macro != NULL) {
+    if (current_macro != NULL)
+    {
         free_macro(current_macro);
     }
 

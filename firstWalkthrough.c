@@ -34,7 +34,7 @@ Symbol* get_symbol_if_in_list(List* list, char* word)
 
 int is_symbol(char* ptr)
 {
-    while (!isspace(*(ptr+1)))
+    while (!isspace(*(ptr + 1)))
     {
         ptr++;
     }
@@ -68,6 +68,12 @@ int is_valid_symbol(char* symbol, int line_number)
     return 1;
 }
 
+void free_symbol(Symbol* symbol)
+{
+    free(symbol->name);
+    free(symbol);
+}
+
 void print(Symbol* symbol)
 {
     printf("%s, %d, %d\n", symbol->name, symbol->address, symbol->type);
@@ -77,6 +83,12 @@ FILE* walkthrough(FILE* file, int* result)
 {
     char* data_words[] = {".data", ".string", ".mat"};
     int data_words_len = sizeof(data_words) / sizeof(data_words[0]);
+    char* saved_words[] = {
+        "mov", "cmp", "add", "sub", "not", "clr", "lea", "inc", "dec", "jmp", "bne", "red", "prn", "jsr",
+        "rts", "stop", "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "PSW", ".data", ".string", ".mat", ".entry", ".extern",
+        "data", "string", "mat", "entry", "extern"
+    };
+    int saved_words_len = sizeof(saved_words) / sizeof(saved_words[0]);
     int IC = 0, DC = 0;
     int line_number = 0;
     int symbol_len = 0;
@@ -101,8 +113,9 @@ FILE* walkthrough(FILE* file, int* result)
             }
             else if (is_valid_symbol(ptr, line_number))
             {
-                Symbol *new_symbol = malloc(sizeof(Symbol));
-                if (!new_symbol) {
+                Symbol* new_symbol = malloc(sizeof(Symbol));
+                if (!new_symbol)
+                {
                     printf("Memory allocation failed\n");
                     /* clean */
                     *result = MEMORY_OR_FILE_ERROR;
@@ -111,7 +124,8 @@ FILE* walkthrough(FILE* file, int* result)
 
                 symbol_len = skip_word(ptr) - ptr;
                 new_symbol->name = malloc(symbol_len); /* Because of ':' at end of word it already contains one char for \0 */
-                if (!new_symbol->name) {
+                if (!new_symbol->name)
+                {
                     printf("Memory allocation failed\n");
                     free(new_symbol);
                     /* clean */
@@ -121,16 +135,25 @@ FILE* walkthrough(FILE* file, int* result)
                 strncpy(new_symbol->name, ptr, symbol_len - 1);
                 new_symbol->name[symbol_len - 1] = '\0';
 
-                if (get_symbol_if_in_list(&list, ptr) != NULL)
+                if (is_first_word_in(new_symbol->name, saved_words, saved_words_len))
+                {
+                    found_error = 1;
+                    printf("Found error in line %d: Symbol cannot be named as saved word!\n", line_number);
+                    free_symbol(new_symbol);
+                }
+                else if (get_symbol_if_in_list(&list, ptr) != NULL)
                 {
                     found_error = 1;
                     printf("Found error in line %d: Symbol named '%s' defined twice!\n", line_number, new_symbol->name);
-                } else
+                    free_symbol(new_symbol);
+                }
+                else
                 {
                     current_symbol = new_symbol;
                     insert_node(&list, current_symbol);
                 }
-            } else found_error = 1;
+            }
+            else found_error = 1;
             ptr = skip_word(ptr);
             ptr = skip_spaces(ptr);
         }
@@ -145,9 +168,8 @@ FILE* walkthrough(FILE* file, int* result)
         } /* code each type of data */
         /* entry\extern */
         /* code line finding and code */
-
     }
-    do_on_each_data(&list, (void (*)(void *))print); /* delete */
+    do_on_each_data(&list, (void (*)(void*))print); /* delete */
     printf("%d%d\n", IC, found_error); /* delete */
     *result = ASSEMBLE_ERROR; /* make it good */
     /* clean */
