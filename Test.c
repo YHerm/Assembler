@@ -1,32 +1,63 @@
-//
-// Created by Yoav on 7/25/2025.
-//
-
 #include <ctype.h>
 #include <stdio.h>
-#include <string.h>
 
-char* skip_spaces(char* str)
+int is_in(char c, char chars[])
 {
-    while (*str && isspace(*str) && *str != '\n') str++;
-    return str;
+    while (*chars)
+    {
+        if (*chars == c) return 1;
+        chars++;
+    }
+    return 0;
 }
 
-int is_first_word_equal(char* str1, char* str2)
+char* get_word_and_rest_ptr(char** line, char chars_to_skip[])
 {
-    while (*str1 && !isspace(*str1) && *str2 && !isspace(*str2))
+    if (*line == NULL || (*line)[0] == '\0') return NULL;
+
+    char* start = *line;
+    char* end;
+
+    while (*start && is_in(*start, chars_to_skip))
     {
-        if (*str1 != *str2) return 0;
-        str1++;
-        str2++;
+        start++;
     }
-    return (*str1 == '\0' || isspace(*str1)) && (*str2 == '\0' || isspace(*str2)) ? 1 : 0;
+
+    if (*start == '\0') {
+        *line = start;
+        return NULL;
+    }
+
+    end = start;
+
+    while (*end && !is_in(*end, chars_to_skip))
+    {
+        end++;
+    }
+
+    if (*end != '\0')
+    {
+        *end = '\0';
+        *line = end + 1;
+    }
+    else
+    {
+        *line = end;
+    }
+
+    return start;
 }
 
 int main() {
-    char str[81] = "0123456789012345678901234578\n";
-    printf("'%d'\n", str[79] == '\0');
-    printf("'%d'\n", str[80] == '\0');
-    printf("'%s'\n", str);
+    char str[] = ",       my ,string ,\t is ,very ,cool";
+    char skip[] = " \t";
+    char* ptr = str;
+    char* word;
+
+    while ((word = get_word_and_rest_ptr(&ptr, skip)))
+    {
+        printf("word: '%s'\n", word);
+        printf("rest: '%s'\n", ptr);
+    }
     return 0;
 }

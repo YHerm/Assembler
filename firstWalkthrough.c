@@ -22,93 +22,78 @@ typedef struct Symbol
  * It also trims whitespace around the argument.
  * Returns NULL when there are no more arguments left.
  */
-char* get_argument()
+char* get_argument(char** ptr)
 {
-    char* argument = strtok(NULL, ","); /* Extracts the next argument from the input by splitting at commas */
-    if (argument != NULL)
-    {
-        printf("%s\n", argument);
-        argument = trim_whitespace(argument);
-    }
-    return argument;
+    char* arg = get_word_and_rest_ptr(ptr, ",");; /* Extracts the next argument from the input by splitting at commas */
+    return arg ? trim_whitespace(arg) : NULL;
 }
 
 /*
  * Converts a string to a double. Sets *result to SUCCESS if it's a valid number, otherwise FAIL.
  * Returns the parsed number (or 0 if invalid).
  */
-double get_number(char* argument, int* result)
+double parse_number(const char* text, int* status)
 {
-    char* after_num; /* Pointer to the position in the string immediately following the parsed number */
-    double number = -1; /* The numeric value converted from the argument string */
+    char* endptr; /* Pointer to the position in the string immediately following the parsed number */
+    double value; /* The numeric value converted from the argument string */
 
-    if (argument == NULL)
+    if (!text)
     {
-        *result = 1;
-        return number;
+        *status = 1;
+        return -1;
     }
 
-    number = strtod(argument, &after_num);
-    if (*argument != '\0' && *after_num == '\0')
-    {
-        *result = 0;
-    }
-    else
-    {
-        *result = 1;
-    }
-    return number;
+    value = strtod(text, &endptr);
+    *status = (*text && *endptr == '\0') ? 0 : 1;
+    return value;
 }
 
-Symbol* get_symbol_if_in_list(List* list, char* word)
+Symbol* find_symbol(List* list, char* word)
 {
     Node* ptr = list->head;
-    while (ptr != NULL)
+    while (ptr)
     {
         Symbol* symbol = ptr->data;
-        if (is_first_word_equal(symbol->name, word))
-        {
-            return symbol;
-        }
+        if (is_first_word_equal(symbol->name, word)) return symbol;
         ptr = ptr->next;
     }
     return NULL;
 }
 
-int is_symbol(char* word)
+int is_symbol_definition(const char* word)
 {
-    return word[strlen(word) - 1] == ':';
+    return word && word[strlen(word) - 1] == ':';
 }
 
-int is_valid_symbol(char* symbol_name, char* saved_words[], int saved_words_len, List* symbol_list, int line_number)
+int is_valid_symbol(char* symbol_name, char* saved_words[], int saved_words_len, List* symbols, int line)
 {
     int count = 0;
 
     if (strlen(symbol_name) > MAX_SYMBOL_LENGTH)
     {
-        printf("Found error in line %d: Symbol must be %d or less characters!\n", line_number, MAX_SYMBOL_LENGTH);
+        printf("Found error in line %d: Symbol must be %d or less characters!\n", line, MAX_SYMBOL_LENGTH);
         return 0;
     }
     if (!isalpha(symbol_name[0]))
     {
-        printf("Found error in line %d: Symbol must start with an 'abc' character!\n", line_number);
+        printf("Error line %d: Symbol must start with a letter!\n", line);
         return 0;
     }
     if (is_first_word_in(symbol_name, saved_words, saved_words_len))
     {
-        printf("Found error in line %d: Symbol cannot be a saved word!\n", line_number);
+        printf("Error line %d: Symbol is a reserved word\n", line);
         return 0;
     }
-    if (get_symbol_if_in_list(symbol_list, symbol_name) != NULL)
+    if (find_symbol(symbols, symbol_name))
     {
-        printf("Found error in line %d: Symbol already defined!\n", line_number);
+        printf("Error line %d: Symbol already defined\n", line);
         return 0;
     }
     while (symbol_name[count])
     {
-        if (!isdigit(symbol_name[count]) && !isalpha(symbol_name[count]))
+        if (!isalnum(symbol_name[count]))
         {
-            printf("Found error in line %d: Symbol can't contain characters that are not 'abc' or digits!\n", line_number);
+            printf("Error line %d: Symbol contains invalid character\n", line);
             return 0;
         }
         count++;
@@ -140,6 +125,7 @@ FILE* walkthrough(FILE* file, int* result)
     int IC = 0, DC = 0;
     int line_number = 0;
     char buffer[MAX_LINE_LENGTH] = {0};
+    char* ptr = buffer;
     char* word;
     List symbol_list = {NULL, NULL};
     Symbol* current_symbol = NULL;
@@ -147,15 +133,14 @@ FILE* walkthrough(FILE* file, int* result)
 
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
     {
-        int has_double_commas, end_with_comma;
+        int double_commas, end_with_comma;
         line_number++;
 
-        has_double_commas = has_2_consecutive_commas(buffer);
+        double_commas = has_2_consecutive_commas(buffer);
         end_with_comma = is_ending_with_comma(buffer);
 
-        word = strtok(buffer, " \t\n");
-
-        if (is_symbol(word))
+        word = get_word_and_rest_ptr(&ptr, " \t\n");
+        if (is_symbol_definition(word))
         {
             char* symbol_name;
             symbol_name = malloc(strlen(word));
@@ -171,9 +156,8 @@ FILE* walkthrough(FILE* file, int* result)
 
             if (is_valid_symbol(symbol_name, saved_words, saved_words_len, &symbol_list, line_number))
             {
-                /* find if next word entry or extern */
-                word = strtok(NULL, " \t\n");
-                if (strcmp(word, ".entry") == 0 || strcmp(word, ".extern") == 0)
+                word = get_word_and_rest_ptr(&ptr, " \t\n");
+                if (word && (strcmp(word, ".entry") == 0 || strcmp(word, ".extern") == 0))
                 {
                     printf("Found warning in line %d: Symbol define before extern/entry!\n", line_number);
                 }
@@ -199,45 +183,48 @@ FILE* walkthrough(FILE* file, int* result)
                     }
                 }
             }
-            else found_error = 1;
+            else
+            {
+                free(symbol_name);
+                found_error = 1;
+            }
         }
 
         if (!found_error && is_first_word_in(word, data_words, data_words_len))
         {
-            double number;
-            int arg_result;
-            if (current_symbol != NULL)
-            {
+            if (current_symbol) {
                 current_symbol->address = DC;
                 current_symbol->type = DATA;
             }
 
             if (is_first_word_equal(word, ".data"))
             {
-                if (has_double_commas || end_with_comma)
+                if (double_commas || end_with_comma)
                 {
                     printf("Found error in line %d: Comma misplaced!\n", line_number);
                     found_error = 1;
                 }
                 else
                 {
-                    word = strtok(NULL, " \t\n");
-                    if (word[0] == ',')
+                    word = get_word_and_rest_ptr(&ptr, " \t\n");
+                    if (word && word[0] == ',')
                     {
-                        printf("Found error in line %d: Comma misplaced!\n", line_number);
+                        printf("Error line %d: Misplaced comma at start!\n", line_number);
                         found_error = 1;
                     }
                     else
                     {
                         while (word)
                         {
-                            number = get_number(word, &arg_result);
-                            if (arg_result == 1)
+                            int status;
+                            double number = parse_number(word, &status);
+                            if (status)
                             {
-                                printf("Found error in line %d: Character who is not a number in data!\n", line_number);
+                                printf("Error line %d: Non-numeric data!\n", line_number);
                                 found_error = 1;
-                            } else printf("%f\n", number);
-                            word = get_argument();
+                            }
+                            else printf("%f\n", number);
+                            word = get_argument(&ptr);
                         }
                     }
 

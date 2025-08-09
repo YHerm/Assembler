@@ -10,5 +10,6 @@ int is_first_word_in(char* word, char* words[], int len);
 int has_2_consecutive_commas(const char* line);
 char* trim_whitespace(char* line);
 int is_ending_with_comma(char* line);
+char* get_word_and_rest_ptr(char** line, char chars_to_skip[]);
 
 #endif
