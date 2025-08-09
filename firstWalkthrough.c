@@ -24,7 +24,7 @@ typedef struct Symbol
  */
 char* get_argument(char** ptr)
 {
-    char* arg = get_word_and_rest_ptr(ptr, ",");; /* Extracts the next argument from the input by splitting at commas */
+    char* arg = get_word_and_rest_ptr(ptr, ","); /* Extracts the next argument from the input by splitting at commas */
     return arg ? trim_whitespace(arg) : NULL;
 }
 
@@ -125,7 +125,6 @@ FILE* walkthrough(FILE* file, int* result)
     int IC = 0, DC = 0;
     int line_number = 0;
     char buffer[MAX_LINE_LENGTH] = {0};
-    char* ptr = buffer;
     char* word;
     List symbol_list = {NULL, NULL};
     Symbol* current_symbol = NULL;
@@ -134,6 +133,7 @@ FILE* walkthrough(FILE* file, int* result)
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
     {
         int double_commas, end_with_comma;
+        char* ptr = buffer;
         line_number++;
 
         double_commas = has_2_consecutive_commas(buffer);
