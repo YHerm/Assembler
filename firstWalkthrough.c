@@ -6,9 +6,9 @@
 #include "listutil.h"
 #include "constants.h"
 
-#define DATA 0
 #define CODE 1
 #define EXTERN 2
+#define DATA 3
 
 typedef struct Symbol
 {
@@ -32,38 +32,43 @@ Symbol* get_symbol_if_in_list(List* list, char* word)
     return NULL;
 }
 
-int is_symbol(char* ptr)
+int is_symbol(char* word)
 {
-    while (!isspace(*(ptr + 1)))
-    {
-        ptr++;
-    }
-    if (*ptr == ':') return 1;
-    return 0;
+    return word[strlen(word) - 1] == ':';
 }
 
-int is_valid_symbol(char* symbol, int line_number)
+int is_valid_symbol(char* symbol_name, char* saved_words[], int saved_words_len, List* symbol_list, int line_number)
 {
-    int symbol_len = 1;
+    int count = 0;
 
-    if (!isalpha(symbol[0]))
+    if (strlen(symbol_name) > MAX_SYMBOL_LENGTH)
+    {
+        printf("Found error in line %d: Symbol must be %d or less characters!\n", line_number, MAX_SYMBOL_LENGTH);
+        return 0;
+    }
+    if (!isalpha(symbol_name[0]))
     {
         printf("Found error in line %d: Symbol must start with an 'abc' character!\n", line_number);
         return 0;
     }
-    while (symbol[symbol_len] != ':')
+    if (is_first_word_in(symbol_name, saved_words, saved_words_len))
     {
-        if (symbol_len == MAX_SYMBOL_LENGTH)
+        printf("Found error in line %d: Symbol cannot be a saved word!\n", line_number);
+        return 0;
+    }
+    if (get_symbol_if_in_list(symbol_list, symbol_name) != NULL)
+    {
+        printf("Found error in line %d: Symbol already defined!\n", line_number);
+        return 0;
+    }
+    while (symbol_name[count])
+    {
+        if (!isdigit(symbol_name[count]) && !isalpha(symbol_name[count]))
         {
-            printf("Found error in line %d: Symbol must be %d or less characters!\n", line_number, MAX_SYMBOL_LENGTH);
+            printf("Found error in line %d: Symbol can't contain characters that are not 'abc' or digits!\n", line_number);
             return 0;
         }
-        if (!isdigit(symbol[symbol_len]) && !isalpha(symbol[symbol_len]))
-        {
-            printf("Found error in line %d: All characters in Symbol must be an 'abc' character or a digit!\n", line_number);
-            return 0;
-        }
-        symbol_len++;
+        count++;
     }
     return 1;
 }
@@ -91,72 +96,68 @@ FILE* walkthrough(FILE* file, int* result)
     int saved_words_len = sizeof(saved_words) / sizeof(saved_words[0]);
     int IC = 0, DC = 0;
     int line_number = 0;
-    int symbol_len = 0;
     char buffer[MAX_LINE_LENGTH] = {0};
     char* ptr;
-    List list = {NULL, NULL};
+    char* word;
+    List symbol_list = {NULL, NULL};
     Symbol* current_symbol = NULL;
     int found_error = 0;
 
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
     {
         line_number++;
-        ptr = skip_spaces(buffer);
+        word = strtok(buffer, " \t\n");
 
-        if (is_symbol(ptr))
+        if (is_symbol(word))
         {
-            char* temp = skip_word(ptr);
-            temp = skip_spaces(temp);
-            if (is_first_word_equal(temp, ".entry") || is_first_word_equal(temp, ".extern"))
+            char* symbol_name = malloc(strlen(word));
+            if (!symbol_name)
             {
-                printf("Found warning in line %d: Symbol name before entry/extern!\n", line_number);
+                printf("Memory allocation failed\n");
+                /* clean */
+                *result = MEMORY_OR_FILE_ERROR;
+                return NULL;
             }
-            else if (is_valid_symbol(ptr, line_number))
+            strncpy(symbol_name, word, strlen(word) - 1);
+            symbol_name[strlen(word) - 1] = '\0';
+
+            if (is_valid_symbol(symbol_name, saved_words, saved_words_len, &symbol_list, line_number))
             {
-                Symbol* new_symbol = malloc(sizeof(Symbol));
-                if (!new_symbol)
+                /* find if next word entry or extern */
+                word = strtok(NULL, " \t\n");
+                if (strcmp(word, ".entry") == 0 || strcmp(word, ".extern") == 0)
                 {
-                    printf("Memory allocation failed\n");
-                    /* clean */
-                    *result = MEMORY_OR_FILE_ERROR;
-                    return NULL;
-                }
-
-                symbol_len = skip_word(ptr) - ptr;
-                new_symbol->name = malloc(symbol_len); /* Because of ':' at end of word it already contains one char for \0 */
-                if (!new_symbol->name)
-                {
-                    printf("Memory allocation failed\n");
-                    free(new_symbol);
-                    /* clean */
-                    *result = MEMORY_OR_FILE_ERROR;
-                    return NULL;
-                }
-                strncpy(new_symbol->name, ptr, symbol_len - 1);
-                new_symbol->name[symbol_len - 1] = '\0';
-
-                if (is_first_word_in(new_symbol->name, saved_words, saved_words_len))
-                {
-                    found_error = 1;
-                    printf("Found error in line %d: Symbol cannot be named as saved word!\n", line_number);
-                    free_symbol(new_symbol);
-                }
-                else if (get_symbol_if_in_list(&list, ptr) != NULL)
-                {
-                    found_error = 1;
-                    printf("Found error in line %d: Symbol named '%s' defined twice!\n", line_number, new_symbol->name);
-                    free_symbol(new_symbol);
+                    printf("Found warning in line %d: Symbol define before extern/entry!\n", line_number);
                 }
                 else
                 {
-                    current_symbol = new_symbol;
-                    insert_node(&list, current_symbol);
+                    current_symbol = malloc(sizeof(Symbol));
+                    if (!current_symbol)
+                    {
+                        printf("Memory allocation failed\n");
+                        /* clean */
+                        *result = MEMORY_OR_FILE_ERROR;
+                        return NULL;
+                    }
+                    current_symbol->name = symbol_name;
+                    current_symbol->address = 0; /* delete */
+                    current_symbol->type = 0; /* delete */
+                    if (!insert_node(&symbol_list, current_symbol))
+                    {
+                        printf("Memory allocation failed\n");
+                        /* clean */
+                        *result = MEMORY_OR_FILE_ERROR;
+                        return NULL;
+                    }
                 }
             }
             else found_error = 1;
-            ptr = skip_word(ptr);
-            ptr = skip_spaces(ptr);
         }
+
+        ptr = skip_spaces(buffer);
+        ptr = skip_word(ptr);
+        ptr = skip_spaces(ptr);
+
 
         if (is_first_word_in(ptr, data_words, data_words_len))
         {
@@ -168,15 +169,15 @@ FILE* walkthrough(FILE* file, int* result)
 
             if (is_first_word_equal(ptr, ".data"))
             {
-                // find number
-                // code number to array
-                // find comma or end
+                /* find number
+                 code number to array
+                find comma or end */
             }
         } /* code each type of data */
         /* entry\extern */
         /* code line finding and code */
     }
-    do_on_each_data(&list, (void (*)(void*))print); /* delete */
+    do_on_each_data(&symbol_list, (void (*)(void*))print); /* delete */
     printf("%d%d\n", IC, found_error); /* delete */
     *result = ASSEMBLE_ERROR; /* make it good */
     /* clean */
