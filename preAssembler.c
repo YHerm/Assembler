@@ -11,7 +11,7 @@ typedef struct Macro
     char* buffer;
 } Macro;
 
-Macro* get_macro_if_in_list(List* list, char* word)
+Macro* find_macro(List* list, char* word)
 {
     Node* ptr = list->head;
     while (ptr != NULL)
@@ -110,7 +110,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
         if (*ptr == ';' || *ptr == '\n' || *ptr == '\0')
         {
         } /* skip line */
-        else if (!is_reading_macro && (current_macro = get_macro_if_in_list(&macro_list, buffer)) != NULL)
+        else if (!is_reading_macro && (current_macro = find_macro(&macro_list, buffer)) != NULL)
         {
             ptr = skip_word(ptr);
             if (!is_line_empty(ptr))
