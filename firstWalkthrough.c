@@ -42,25 +42,25 @@ int is_symbol(char* ptr)
     return 0;
 }
 
-int is_valid_symbol(char* symbol)
+int is_valid_symbol(char* symbol, int line_number)
 {
     int symbol_len = 1;
 
     if (!isalpha(symbol[0]))
     {
-        printf("Found error: Symbol must start with an 'abc' character! %s\n", symbol);
+        printf("Found error in line %d: Symbol must start with an 'abc' character!\n", line_number);
         return 0;
     }
     while (symbol[symbol_len] != ':')
     {
         if (symbol_len == MAX_SYMBOL_LENGTH)
         {
-            printf("Found error: Symbol must be %d or less characters! %s\n", MAX_SYMBOL_LENGTH, symbol);
+            printf("Found error in line %d: Symbol must be %d or less characters!\n", line_number, MAX_SYMBOL_LENGTH);
             return 0;
         }
         if (!isdigit(symbol[symbol_len]) && !isalpha(symbol[symbol_len]))
         {
-            printf("Found error: All characters in Symbol must be an 'abc' character or a digit! %s\n", symbol);
+            printf("Found error in line %d: All characters in Symbol must be an 'abc' character or a digit!\n", line_number);
             return 0;
         }
         symbol_len++;
@@ -78,6 +78,7 @@ FILE* walkthrough(FILE* file, int* result)
     char* data_words[] = {".data", ".string", ".mat"};
     int data_words_len = sizeof(data_words) / sizeof(data_words[0]);
     int IC = 0, DC = 0;
+    int line_number = 0;
     int symbol_len = 0;
     char buffer[MAX_LINE_LENGTH] = {0};
     char* ptr;
@@ -87,6 +88,7 @@ FILE* walkthrough(FILE* file, int* result)
 
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
     {
+        line_number++;
         ptr = skip_spaces(buffer);
 
         if (is_symbol(ptr))
@@ -95,9 +97,9 @@ FILE* walkthrough(FILE* file, int* result)
             temp = skip_spaces(temp);
             if (is_first_word_equal(temp, ".entry") || is_first_word_equal(temp, ".extern"))
             {
-                printf("Found warning: Symbol name before entry/extern! %s\n", ptr);
+                printf("Found warning in line %d: Symbol name before entry/extern!\n", line_number);
             }
-            else if (is_valid_symbol(ptr))
+            else if (is_valid_symbol(ptr, line_number))
             {
                 Symbol *new_symbol = malloc(sizeof(Symbol));
                 if (!new_symbol) {
@@ -122,7 +124,7 @@ FILE* walkthrough(FILE* file, int* result)
                 if (get_symbol_if_in_list(&list, ptr) != NULL)
                 {
                     found_error = 1;
-                    printf("Found error: Symbol named '%s' defined twice! \n", new_symbol->name);
+                    printf("Found error in line %d: Symbol named '%s' defined twice!\n", line_number, new_symbol->name);
                 } else
                 {
                     current_symbol = new_symbol;

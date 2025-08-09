@@ -69,9 +69,9 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
     char* saved_words[] = {"mov", "cmp", "add", "sub", "not", "clr", "lea", "inc", "dec", "jmp", "bne", "red", "prn", "jsr",
     "rts", "stop", "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "PSW", ".data", ".string", ".mat", ".entry", ".extern"};
     int saved_words_len = sizeof(saved_words) / sizeof(saved_words[0]);
-    int foundError = 0;
-    int readingMacro = 0;
-    int lineNumber = 0;
+    int found_error = 0;
+    int is_reading_macro = 0;
+    int line_number = 0;
     char buffer[MAX_LINE_LENGTH] = {0};
     char* ptr;
     List list = {NULL, NULL};
@@ -98,17 +98,17 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
 
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
     {
-        lineNumber++;
+        line_number++;
         ptr = skip_spaces(buffer);
 
         if (*ptr == ';' || *ptr == '\n' || *ptr == '\0'){} /* skip line */
-        else if (!readingMacro && (current_macro = get_macro_if_in_list(&list, buffer)) != NULL)
+        else if (!is_reading_macro && (current_macro = get_macro_if_in_list(&list, buffer)) != NULL)
         {
             ptr = skip_word(ptr);
             if (!is_line_empty(ptr))
             {
-                foundError = 1;
-                printf("Found error in line %d: Unexpected characters after macro keyword!\n", lineNumber);
+                found_error = 1;
+                printf("Found error in line %d: Unexpected characters after macro keyword!\n", line_number);
             }
             else
             {
@@ -121,8 +121,8 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
             ptr = skip_spaces(ptr);
             if (is_first_word_in(ptr, saved_words, saved_words_len))
             {
-                foundError = 1;
-                printf("Found error in line %d: Macro name is illegal!\n", lineNumber);
+                found_error = 1;
+                printf("Found error in line %d: Macro name is illegal!\n", line_number);
             }
             else
             {
@@ -130,8 +130,8 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
                 ptr = skip_word(ptr);
                 if (!is_line_empty(ptr))
                 {
-                    foundError = 1;
-                    printf("Found error in line %d: Character appear in the same line as macro declaration!\n", lineNumber);
+                    found_error = 1;
+                    printf("Found error in line %d: Character appear in the same line as macro declaration!\n", line_number);
                 }
                 else
                 {
@@ -167,7 +167,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
                     new_macro->buffer[0] = '\0';
 
                     current_macro = new_macro;
-                    readingMacro = 1;
+                    is_reading_macro = 1;
                 }
             }
         }
@@ -176,8 +176,8 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
             ptr = skip_word(ptr);
             if (!is_line_empty(ptr))
             {
-                foundError = 1;
-                printf("Found error in line %d: Character appear in the same line as macroend!\n", lineNumber);
+                found_error = 1;
+                printf("Found error in line %d: Character appear in the same line as macroend!\n", line_number);
             }
             if (current_macro != NULL)
             {
@@ -189,9 +189,9 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
                 }
                 current_macro = NULL;
             }
-            readingMacro = 0;
+            is_reading_macro = 0;
         }
-        else if (readingMacro && !foundError)
+        else if (is_reading_macro && !found_error)
         {
             old_len = strlen(current_macro->buffer);
             line_len = strlen(buffer);
@@ -205,15 +205,15 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
             current_macro->buffer = temp;
             strcat(current_macro->buffer, buffer);
         }
-        else if (!foundError)
+        else if (!found_error)
         {
             fputs(buffer, pre_assemble_file);
         }
 
         if (does_line_ended(buffer, file))
         {
-            foundError = 1;
-            printf("Found error in line %d: Line exceeds length limit!\n", lineNumber);
+            found_error = 1;
+            printf("Found error in line %d: Line exceeds length limit!\n", line_number);
             skip_line(buffer, file);
         }
 
@@ -224,7 +224,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
         free_macro(current_macro);
     }
 
-    if (foundError)
+    if (found_error)
     {
         error_clean(fullFilename, &list, pre_assemble_file);
         *result = ASSEMBLE_ERROR;
