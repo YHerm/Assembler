@@ -55,3 +55,61 @@ int is_first_word_in(char* word, char* words[], int len)
     }
     return 0;
 }
+
+/*
+ * Checks if there are two commas in a row (ignoring spaces) anywhere in the line.
+ * Returns SUCCESS if found, otherwise FAIL.
+ */
+int has_2_consecutive_commas(const char* line)
+{
+    int i;
+    int comma_count = 0; /* Counter for the number of commas found in a row */
+    for (i = 0; i < strlen(line); i++)
+    {
+        if (line[i] == ',')
+        {
+            comma_count++;
+        }
+        else if (comma_count == 2)
+        {
+            return 1;
+        }
+        else if (!isspace(line[i]))
+        {
+            comma_count = 0;
+        }
+    }
+    return 0;
+}
+
+/*
+ * Removes leading and trailing whitespace from a string.
+ * Returns a pointer to the trimmed string (the original string is modified).
+ */
+char* trim_whitespace(char* line)
+{
+    char* line_end; /* Pointer to the end of the given line */
+
+    line = skip_spaces(line);
+
+    line_end = line + strlen(line) - 1;
+    while (line_end > line && isspace(*line_end)) line_end--;
+
+    *(line_end + 1) = '\0';
+
+    return line;
+}
+
+/*
+ * Checks if the line ends with a comma (ignoring spaces).
+ * Returns SUCCESS if it does, otherwise FAIL.
+ */
+int is_ending_with_comma(char* line)
+{
+    line = trim_whitespace(line);
+    if (line[strlen(line) - 1] == ',')
+    {
+        return 1;
+    }
+    return 0;
+}
