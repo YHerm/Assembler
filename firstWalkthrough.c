@@ -32,10 +32,10 @@ char* get_argument(char** ptr)
  * Converts a string to a double. Sets *result to SUCCESS if it's a valid number, otherwise FAIL.
  * Returns the parsed number (or 0 if invalid).
  */
-double parse_number(const char* text, int* status)
+int parse_number(const char* text, int* status)
 {
     char* endptr; /* Pointer to the position in the string immediately following the parsed number */
-    double value; /* The numeric value converted from the argument string */
+    int value; /* The numeric value converted from the argument string */
 
     if (!text)
     {
@@ -43,7 +43,7 @@ double parse_number(const char* text, int* status)
         return -1;
     }
 
-    value = strtod(text, &endptr);
+    value = strtol(text, &endptr, DEFAULT_RADIX);
     *status = (*text && *endptr == '\0') ? 0 : 1;
     return value;
 }
@@ -218,13 +218,16 @@ FILE* walkthrough(FILE* file, int* result)
                         while (word)
                         {
                             int status;
-                            double number = parse_number(word, &status);
+                            int number = parse_number(word, &status);
                             if (status)
                             {
-                                printf("Error line %d: Non-numeric data!\n", line_number);
+                                printf("Error line %d: Non-integer data!\n", line_number);
                                 found_error = 1;
                             }
-                            else printf("%f\n", number);
+                            else
+                            {
+                                printf("%d\n", number);
+                            }
                             word = get_argument(&ptr);
                         }
                     }
