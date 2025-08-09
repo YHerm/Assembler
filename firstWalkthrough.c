@@ -206,39 +206,26 @@ FILE* walkthrough(FILE* file, int* result)
                 }
                 else
                 {
-                    word = get_word_and_rest_ptr(&ptr, " \t\n");
-                    if (word && word[0] == ',')
+                    ptr = skip_spaces(ptr);
+                    if (ptr && ptr[0] == ',')
                     {
                         printf("Error line %d: Misplaced comma at start!\n", line_number);
                         found_error = 1;
                     }
                     else
                     {
-                        char* arg = get_argument(&word);
-                        while (arg)
+                        word = get_argument(&ptr);
+                        while (word)
                         {
                             int status;
-                            double number = parse_number(arg, &status);
+                            double number = parse_number(word, &status);
                             if (status)
                             {
                                 printf("Error line %d: Non-numeric data!\n", line_number);
                                 found_error = 1;
                             }
                             else printf("%f\n", number);
-                            arg = get_argument(&word);
-                        }
-                        arg = get_argument(&ptr);
-                        while (arg)
-                        {
-                            int status;
-                            double number = parse_number(arg, &status);
-                            if (status)
-                            {
-                                printf("Error line %d: Non-numeric data!\n", line_number);
-                                found_error = 1;
-                            }
-                            else printf("%f\n", number);
-                            arg = get_argument(&ptr);
+                            word = get_argument(&ptr);
                         }
                     }
 
