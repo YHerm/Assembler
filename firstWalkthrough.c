@@ -97,8 +97,8 @@ FILE* walkthrough(FILE* file, int* result)
     int IC = 0, DC = 0;
     int line_number = 0;
     char buffer[MAX_LINE_LENGTH] = {0};
-    char* ptr;
     char* word;
+    int need_read = 0;
     List symbol_list = {NULL, NULL};
     Symbol* current_symbol = NULL;
     int found_error = 0;
@@ -110,7 +110,9 @@ FILE* walkthrough(FILE* file, int* result)
 
         if (is_symbol(word))
         {
-            char* symbol_name = malloc(strlen(word));
+            char* symbol_name;
+            need_read = 1;
+            symbol_name = malloc(strlen(word));
             if (!symbol_name)
             {
                 printf("Memory allocation failed\n");
@@ -125,6 +127,7 @@ FILE* walkthrough(FILE* file, int* result)
             {
                 /* find if next word entry or extern */
                 word = strtok(NULL, " \t\n");
+                need_read = 0;
                 if (strcmp(word, ".entry") == 0 || strcmp(word, ".extern") == 0)
                 {
                     printf("Found warning in line %d: Symbol define before extern/entry!\n", line_number);
@@ -154,12 +157,12 @@ FILE* walkthrough(FILE* file, int* result)
             else found_error = 1;
         }
 
-        ptr = skip_spaces(buffer);
-        ptr = skip_word(ptr);
-        ptr = skip_spaces(ptr);
+        if (need_read && !found_error)
+        {
+            word = strtok(NULL, " \t\n");
+        }
 
-
-        if (is_first_word_in(ptr, data_words, data_words_len))
+        if (is_first_word_in(word, data_words, data_words_len))
         {
             if (current_symbol != NULL)
             {
@@ -167,7 +170,7 @@ FILE* walkthrough(FILE* file, int* result)
                 current_symbol->type = DATA;
             }
 
-            if (is_first_word_equal(ptr, ".data"))
+            if (is_first_word_equal(word, ".data"))
             {
                 /* find number
                  code number to array
