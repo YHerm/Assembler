@@ -178,48 +178,48 @@ FILE* walkthrough(FILE* file, int* result)
             strncpy(symbol_name, word, strlen(word) - 1);
             symbol_name[strlen(word) - 1] = '\0';
 
-            if (is_valid_symbol(symbol_name, saved_words, saved_words_len, &symbols, line_number))
+            word = get_word_and_rest_ptr(&ptr, " \t\n");
+            if (word && (strcmp(word, ".entry") == 0 || strcmp(word, ".extern") == 0))
             {
-                word = get_word_and_rest_ptr(&ptr, " \t\n");
-                if (word && (strcmp(word, ".entry") == 0 || strcmp(word, ".extern") == 0))
-                {
-                    printf("Found warning in line %d: Symbol define before extern/entry!\n", line_number);
-                    free(symbol_name);
-                }
-                else
-                {
-                    current_symbol = malloc(sizeof(Symbol));
-                    if (!current_symbol)
-                    {
-                        printf("Memory allocation failed\n");
-                        free(symbol_name);
-                        clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
-                        *result = MEMORY_OR_FILE_ERROR;
-                        return NULL;
-                    }
-                    current_symbol->name = symbol_name;
-                    current_symbol->address = 0; /* delete */
-                    current_symbol->type = 0; /* delete */
-                    if (!insert_node(&symbols, current_symbol))
-                    {
-                        printf("Memory allocation failed\n");
-                        free_symbol(current_symbol);
-                        clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
-                        *result = MEMORY_OR_FILE_ERROR;
-                        return NULL;
-                    }
-                }
+                printf("Found warning in line %d: Symbol define before extern/entry!\n", line_number);
+                free(symbol_name);
             }
-            else
+            else if (!is_valid_symbol(symbol_name, saved_words, saved_words_len, &symbols, line_number))
             {
                 free(symbol_name);
                 found_error = 1;
+            }
+            else
+            {
+                current_symbol = malloc(sizeof(Symbol));
+                if (!current_symbol)
+                {
+                    printf("Memory allocation failed\n");
+                    free(symbol_name);
+                    clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
+                    *result = MEMORY_OR_FILE_ERROR;
+                    return NULL;
+                }
+
+                current_symbol->name = symbol_name;
+                current_symbol->address = 0; /* delete */
+                current_symbol->type = 0; /* delete */
+
+                if (!insert_node(&symbols, current_symbol))
+                {
+                    printf("Memory allocation failed\n");
+                    free_symbol(current_symbol);
+                    clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
+                    *result = MEMORY_OR_FILE_ERROR;
+                    return NULL;
+                }
             }
         }
 
         if (!found_error && is_first_word_in(word, data_words, data_words_len))
         {
-            if (current_symbol) {
+            if (current_symbol)
+            {
                 current_symbol->address = DC;
                 current_symbol->type = DATA;
             }
