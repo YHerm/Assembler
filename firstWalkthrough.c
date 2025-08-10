@@ -123,12 +123,24 @@ FILE* walkthrough(FILE* file, int* result)
     };
     int saved_words_len = sizeof(saved_words) / sizeof(saved_words[0]);
     int IC = 0, DC = 0;
+    int* command_arr;
+    int* memory_arr;
     int line_number = 0;
     char buffer[MAX_LINE_LENGTH] = {0};
     char* word;
     List symbol_list = {NULL, NULL};
     Symbol* current_symbol = NULL;
     int found_error = 0;
+
+    command_arr = malloc(sizeof(int));
+    memory_arr = malloc(sizeof(int));
+    if (command_arr == NULL || memory_arr == NULL)
+    {
+        printf("Memory allocation failed\n");
+        /* clean */
+        *result = MEMORY_OR_FILE_ERROR;
+        return NULL;
+    }
 
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
     {
@@ -224,9 +236,24 @@ FILE* walkthrough(FILE* file, int* result)
                                 printf("Error line %d: Non-integer data!\n", line_number);
                                 found_error = 1;
                             }
+                            else if (number > MAX_VALUE || number < MIN_VALUE)
+                            {
+                                printf("Error line %d: Integer exceed limits!\n", line_number);
+                                found_error = 1;
+                            }
                             else
                             {
-                                printf("%d\n", number);
+                                int* temp = realloc(memory_arr, DC * sizeof(int) + 1);
+                                if (temp == NULL)
+                                {
+                                    printf("Memory allocation failed\n");
+                                    /* clean */
+                                    *result = MEMORY_OR_FILE_ERROR;
+                                    return NULL;
+                                }
+                                memory_arr = temp;
+                                memory_arr[DC] = number;
+                                DC++;
                             }
                             word = get_argument(&ptr);
                         }
@@ -243,6 +270,11 @@ FILE* walkthrough(FILE* file, int* result)
         found_error = 0;
     }
     do_on_each_data(&symbol_list, (void (*)(void*))print); /* delete */
+    for (line_number = 0; line_number < DC; line_number++)
+    {
+        printf("%d, ", memory_arr[line_number]);
+    }
+    printf("\n");
     printf("%d%d\n", IC, found_error); /* delete */
     *result = ASSEMBLE_ERROR; /* make it good */
     /* clean */
