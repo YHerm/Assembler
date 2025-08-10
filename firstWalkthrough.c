@@ -107,6 +107,14 @@ void free_symbol(Symbol* symbol)
     free(symbol);
 }
 
+void clean_first_walkthrough_memory(List* list, int* command_arr, int* memory_arr)
+{
+    if (command_arr != NULL) free(command_arr);
+    if (memory_arr != NULL) free(memory_arr);
+    do_on_each_data(list, (void (*)(void*))free_symbol);
+    free_list(list);
+}
+
 void print(Symbol* symbol)
 {
     printf("%s, %d, %d\n", symbol->name, symbol->address, symbol->type);
@@ -122,14 +130,18 @@ FILE* walkthrough(FILE* file, int* result)
         "data", "string", "mat", "entry", "extern"
     };
     int saved_words_len = sizeof(saved_words) / sizeof(saved_words[0]);
+
     int IC = 0, DC = 0;
-    int* command_arr;
-    int* memory_arr;
+    int* command_arr = NULL;
+    int* memory_arr = NULL;
+
+    List symbols = {NULL, NULL};
+    Symbol* current_symbol = NULL;
+
     int line_number = 0;
     char buffer[MAX_LINE_LENGTH] = {0};
-    char* word;
-    List symbol_list = {NULL, NULL};
-    Symbol* current_symbol = NULL;
+    char* word = NULL;
+
     int found_error = 0;
 
     command_arr = malloc(sizeof(int));
@@ -137,7 +149,7 @@ FILE* walkthrough(FILE* file, int* result)
     if (command_arr == NULL || memory_arr == NULL)
     {
         printf("Memory allocation failed\n");
-        /* clean */
+        clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
         *result = MEMORY_OR_FILE_ERROR;
         return NULL;
     }
@@ -159,19 +171,20 @@ FILE* walkthrough(FILE* file, int* result)
             if (!symbol_name)
             {
                 printf("Memory allocation failed\n");
-                /* clean */
+                clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
                 *result = MEMORY_OR_FILE_ERROR;
                 return NULL;
             }
             strncpy(symbol_name, word, strlen(word) - 1);
             symbol_name[strlen(word) - 1] = '\0';
 
-            if (is_valid_symbol(symbol_name, saved_words, saved_words_len, &symbol_list, line_number))
+            if (is_valid_symbol(symbol_name, saved_words, saved_words_len, &symbols, line_number))
             {
                 word = get_word_and_rest_ptr(&ptr, " \t\n");
                 if (word && (strcmp(word, ".entry") == 0 || strcmp(word, ".extern") == 0))
                 {
                     printf("Found warning in line %d: Symbol define before extern/entry!\n", line_number);
+                    free(symbol_name);
                 }
                 else
                 {
@@ -179,17 +192,19 @@ FILE* walkthrough(FILE* file, int* result)
                     if (!current_symbol)
                     {
                         printf("Memory allocation failed\n");
-                        /* clean */
+                        free(symbol_name);
+                        clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
                         *result = MEMORY_OR_FILE_ERROR;
                         return NULL;
                     }
                     current_symbol->name = symbol_name;
                     current_symbol->address = 0; /* delete */
                     current_symbol->type = 0; /* delete */
-                    if (!insert_node(&symbol_list, current_symbol))
+                    if (!insert_node(&symbols, current_symbol))
                     {
                         printf("Memory allocation failed\n");
-                        /* clean */
+                        free_symbol(current_symbol);
+                        clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
                         *result = MEMORY_OR_FILE_ERROR;
                         return NULL;
                     }
@@ -243,11 +258,11 @@ FILE* walkthrough(FILE* file, int* result)
                             }
                             else
                             {
-                                int* temp = realloc(memory_arr, DC * sizeof(int) + 1);
+                                int* temp = realloc(memory_arr, (DC + 1) * sizeof(int));
                                 if (temp == NULL)
                                 {
                                     printf("Memory allocation failed\n");
-                                    /* clean */
+                                    clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
                                     *result = MEMORY_OR_FILE_ERROR;
                                     return NULL;
                                 }
@@ -269,7 +284,7 @@ FILE* walkthrough(FILE* file, int* result)
         /* code line finding and code */
         found_error = 0;
     }
-    do_on_each_data(&symbol_list, (void (*)(void*))print); /* delete */
+    do_on_each_data(&symbols, (void (*)(void*))print); /* delete */
     for (line_number = 0; line_number < DC; line_number++)
     {
         printf("%d, ", memory_arr[line_number]);
@@ -277,6 +292,6 @@ FILE* walkthrough(FILE* file, int* result)
     printf("\n");
     printf("%d%d\n", IC, found_error); /* delete */
     *result = ASSEMBLE_ERROR; /* make it good */
-    /* clean */
+    clean_first_walkthrough_memory(&symbols, command_arr, memory_arr); /* move to after second walkthrough */
     return NULL;
 }

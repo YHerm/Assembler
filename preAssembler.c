@@ -53,7 +53,7 @@ void clean_file(char* fullFilename, FILE* file)
     remove(fullFilename);
 }
 
-void clean_memory(char* fullFilename, List* list)
+void clean_pre_assemble_memory(char* fullFilename, List* list)
 {
     free(fullFilename);
     do_on_each_data(list, (void (*)(void*))free_macro);
@@ -63,7 +63,7 @@ void clean_memory(char* fullFilename, List* list)
 void error_clean(char* fullFilename, List* list, FILE* file)
 {
     clean_file(fullFilename, file);
-    clean_memory(fullFilename, list);
+    clean_pre_assemble_memory(fullFilename, list);
 }
 
 
@@ -244,7 +244,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
         return NULL;
     }
 
-    clean_memory(fullFilename, &macro_list);
+    clean_pre_assemble_memory(fullFilename, &macro_list);
     *result = GOOD;
     return pre_assemble_file;
 }
