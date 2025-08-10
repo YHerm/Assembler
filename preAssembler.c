@@ -3,6 +3,7 @@
 #include <string.h>
 #include "strutil.h"
 #include "listutil.h"
+#include "errorutil.h"
 #include "constants.h"
 
 typedef struct Macro
@@ -116,7 +117,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
             if (!is_line_empty(ptr))
             {
                 found_error = 1;
-                printf("Found error in line %d: Unexpected characters after macro keyword!\n", line_number);
+                print_error("Unexpected characters after macro keyword", line_number);
             }
             else
             {
@@ -130,7 +131,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
             if (is_first_word_in(ptr, saved_words, saved_words_len))
             {
                 found_error = 1;
-                printf("Found error in line %d: Macro name is illegal!\n", line_number);
+                print_error("Macro name is illegal", line_number);
             }
             else
             {
@@ -139,7 +140,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
                 if (!is_line_empty(ptr))
                 {
                     found_error = 1;
-                    printf("Found error in line %d: Character appear in the same line as macro declaration!\n", line_number);
+                    print_error("Character appear in the same line as macro declaration", line_number);
                 }
                 else
                 {
@@ -188,7 +189,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
             if (!is_line_empty(ptr))
             {
                 found_error = 1;
-                printf("Found error in line %d: Character appear in the same line as macroend!\n", line_number);
+                print_error("Character appear in the same line as macroend", line_number);
             }
             if (current_macro != NULL)
             {
@@ -225,7 +226,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result)
         if (does_line_ended(buffer, file))
         {
             found_error = 1;
-            printf("Found error in line %d: Line exceeds length limit!\n", line_number);
+            print_error("Line exceeds length limit", line_number);
             skip_line(buffer, file);
         }
 

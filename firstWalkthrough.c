@@ -5,6 +5,7 @@
 #include "strutil.h"
 #include "listutil.h"
 #include "constants.h"
+#include "errorutil.h"
 
 #define CODE 1
 #define EXTERN 2
@@ -71,29 +72,29 @@ int is_valid_symbol(char* symbol_name, char* saved_words[], int saved_words_len,
 
     if (strlen(symbol_name) > MAX_SYMBOL_LENGTH)
     {
-        printf("Found error in line %d: Symbol must be %d or less characters!\n", line, MAX_SYMBOL_LENGTH);
+        print_error("Symbol exceed length limit", line);
         return 0;
     }
     if (!isalpha(symbol_name[0]))
     {
-        printf("Error line %d: Symbol must start with a letter!\n", line);
+        print_error("Symbol must start with a letter", line);
         return 0;
     }
     if (is_first_word_in(symbol_name, saved_words, saved_words_len))
     {
-        printf("Error line %d: Symbol is a reserved word\n", line);
+        print_error("Symbol is a reserved word", line);
         return 0;
     }
     if (find_symbol(symbols, symbol_name))
     {
-        printf("Error line %d: Symbol already defined\n", line);
+        print_error("Symbol already defined", line);
         return 0;
     }
     while (symbol_name[count])
     {
         if (!isalnum(symbol_name[count]))
         {
-            printf("Error line %d: Symbol contains invalid character\n", line);
+            print_error("Symbol contains invalid character", line);
             return 0;
         }
         count++;
@@ -181,7 +182,7 @@ FILE* walkthrough(FILE* file, int* result)
             word = get_word_and_rest_ptr(&ptr, " \t\n");
             if (word && (strcmp(word, ".entry") == 0 || strcmp(word, ".extern") == 0))
             {
-                printf("Found warning in line %d: Symbol define before extern/entry!\n", line_number);
+                print_warning("Symbol define before extern/entry", line_number);
                 free(symbol_name);
             }
             else if (!is_valid_symbol(symbol_name, saved_words, saved_words_len, &symbols, line_number))
@@ -228,7 +229,7 @@ FILE* walkthrough(FILE* file, int* result)
             {
                 if (double_commas || end_with_comma)
                 {
-                    printf("Found error in line %d: Comma misplaced!\n", line_number);
+                    print_error("Comma misplaced", line_number);
                     found_error = 1;
                 }
                 else
@@ -236,7 +237,7 @@ FILE* walkthrough(FILE* file, int* result)
                     ptr = skip_spaces(ptr);
                     if (ptr && ptr[0] == ',')
                     {
-                        printf("Error line %d: Misplaced comma at start!\n", line_number);
+                        print_error("Misplaced comma at start", line_number);
                         found_error = 1;
                     }
                     else
@@ -248,12 +249,12 @@ FILE* walkthrough(FILE* file, int* result)
                             int number = parse_number(word, &status);
                             if (status)
                             {
-                                printf("Error line %d: Non-integer data!\n", line_number);
+                                print_error("Non-integer data", line_number);
                                 found_error = 1;
                             }
                             else if (number > MAX_VALUE || number < MIN_VALUE)
                             {
-                                printf("Error line %d: Integer exceed limits!\n", line_number);
+                                print_error("Integer exceed limits", line_number);
                                 found_error = 1;
                             }
                             else
