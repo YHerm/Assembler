@@ -11,6 +11,8 @@
 #define EXTERN 2
 #define DATA 3
 
+#define EXTERN_ADDRESS 0
+
 typedef struct Symbol
 {
     char* name;
@@ -415,6 +417,48 @@ FILE* walkthrough(FILE* file, int* result)
                     found_error = 1;
                     continue;
                 }
+            }
+        }
+
+        else if (is_first_word_equal(word, ".extern"))
+        {
+            char* symbol_name;
+            word = get_word_and_rest_ptr(&ptr, " \t\n");
+            if (!is_valid_symbol(word, saved_words, saved_words_len, &symbols, line_number))
+            {
+                found_error = 1;
+                continue;
+            }
+            if (*skip_spaces(ptr) != '\0' && *skip_spaces(ptr) != '\n')
+            {
+                found_error = 1;
+                print_error("Extraneous text after end of line", line_number);
+                continue;
+            }
+
+            symbol_name = malloc(strlen(word) + 1);
+            if (!symbol_name)
+            {
+                return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+            }
+            strncpy(symbol_name, word, strlen(word));
+            symbol_name[strlen(word)] = '\0';
+
+            current_symbol = malloc(sizeof(Symbol));
+            if (!current_symbol)
+            {
+                free(symbol_name);
+                return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+            }
+
+            current_symbol->name = symbol_name;
+            current_symbol->address = EXTERN_ADDRESS;
+            current_symbol->type = EXTERN;
+
+            if (!insert_node(&symbols, current_symbol))
+            {
+                free_symbol(current_symbol);
+                return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
             }
         }
     }
