@@ -18,16 +18,15 @@ typedef struct Symbol
     int type;
 } Symbol;
 
-int append_to_memory(int** arr, int* count, int value)
+int resize_array(int** arr, int* length, int add)
 {
-    int* temp = realloc(*arr, (*count + 1) * sizeof(int));
+    int* temp = realloc(*arr, (*length + add) * sizeof(int));
     if (temp == NULL)
     {
         return 0;
     }
     *arr = temp;
-    (*arr)[*count] = value;
-    (*count)++;
+    (*length) += add;
     return 1;
 }
 
@@ -130,10 +129,111 @@ void clean_first_walkthrough_memory(List* list, int* command_arr, int* memory_ar
     free_list(list);
 }
 
+void* memory_file_error(int** memory_arr, List* symbols, int** command_arr, int* result)
+{
+    printf("Memory allocation failed\n");
+    clean_first_walkthrough_memory(symbols, *command_arr, *memory_arr);
+    *result = MEMORY_OR_FILE_ERROR;
+    return NULL;
+}
+
 void print(Symbol* symbol)
 {
     printf("%s, %d, %d\n", symbol->name, symbol->address, symbol->type);
 }
+
+int parse_mat_brackets(char** ptr, int* rows, int* cols, int line_number)
+{
+    int status;
+    char* word;
+
+    *ptr = skip_spaces(*ptr);
+
+    if (**ptr != '[' || *(*ptr + 1) == ']' || *(*ptr + 1) == '[')
+    {
+        print_error("Misplaced bracket", line_number);
+        return 0;
+    }
+
+    word = get_word_and_rest_ptr(ptr, "[");
+    word = trim_whitespace(word);
+
+    if (word[strlen(word) - 1] != ']')
+    {
+        print_error("Missing bracket", line_number);
+        return 0;
+    }
+    word[strlen(word) - 1] = '\0';
+    word = trim_whitespace(word);
+
+    *rows = parse_number(word, &status);
+    if (status)
+    {
+        print_error("Non-integer data in brackets", line_number);
+        return 0;
+    }
+
+    word = get_word_and_rest_ptr(ptr, " \t\n");
+    *ptr = skip_spaces(*ptr);
+    if (word[strlen(word) - 1] != ']' && **ptr != ']')
+    {
+        print_error("Missing bracket", line_number);
+        return 0;
+    }
+    if (**ptr == ']')
+    {
+        (*ptr)++;
+    }
+    else
+    {
+        word[strlen(word) - 1] = '\0';
+    }
+
+    *cols = parse_number(trim_whitespace(word), &status);
+    if (status)
+    {
+        print_error("Non-integer data in brackets", line_number);
+        return 0;
+    }
+
+    return 1;
+}
+
+int parse_mat_data(char** ptr, int size, int* memory_arr, int* DC, int line_number)
+{
+    int status, i;
+    char* word;
+
+    *ptr = skip_spaces(*ptr);
+    if (has_2_consecutive_commas(*ptr) || is_ending_with_comma(*ptr) || **ptr == ',')
+    {
+        print_error("Comma misplaced", line_number);
+        return 0;
+    }
+
+    word = get_argument(ptr);
+    for (i = 0; i < size && word; i++)
+    {
+        int number = parse_number(word, &status);
+        if (status)
+        {
+            print_error("Non-integer data", line_number);
+            return 0;
+        }
+        if (number > MAX_VALUE || number < MIN_VALUE)
+        {
+            print_error("Integer exceed limits", line_number);
+            return 0;
+        }
+        memory_arr[*DC - size + i] = number;
+        word = get_argument(ptr);
+    }
+
+    for (; i < size; i++) memory_arr[*DC - size + i] = 0;
+
+    return 1;
+}
+
 
 FILE* walkthrough(FILE* file, int* result)
 {
@@ -163,10 +263,7 @@ FILE* walkthrough(FILE* file, int* result)
     memory_arr = malloc(sizeof(int));
     if (command_arr == NULL || memory_arr == NULL)
     {
-        printf("Memory allocation failed\n");
-        clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
-        *result = MEMORY_OR_FILE_ERROR;
-        return NULL;
+        return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
     }
 
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
@@ -174,6 +271,8 @@ FILE* walkthrough(FILE* file, int* result)
         int double_commas, end_with_comma;
         char* ptr = buffer;
         line_number++;
+
+        found_error = 0;
 
         double_commas = has_2_consecutive_commas(buffer);
         end_with_comma = is_ending_with_comma(buffer);
@@ -185,10 +284,7 @@ FILE* walkthrough(FILE* file, int* result)
             symbol_name = malloc(strlen(word));
             if (!symbol_name)
             {
-                printf("Memory allocation failed\n");
-                clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
-                *result = MEMORY_OR_FILE_ERROR;
-                return NULL;
+                return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
             }
             strncpy(symbol_name, word, strlen(word) - 1);
             symbol_name[strlen(word) - 1] = '\0';
@@ -209,11 +305,8 @@ FILE* walkthrough(FILE* file, int* result)
                 current_symbol = malloc(sizeof(Symbol));
                 if (!current_symbol)
                 {
-                    printf("Memory allocation failed\n");
                     free(symbol_name);
-                    clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
-                    *result = MEMORY_OR_FILE_ERROR;
-                    return NULL;
+                    return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
                 }
 
                 current_symbol->name = symbol_name;
@@ -222,16 +315,13 @@ FILE* walkthrough(FILE* file, int* result)
 
                 if (!insert_node(&symbols, current_symbol))
                 {
-                    printf("Memory allocation failed\n");
                     free_symbol(current_symbol);
-                    clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
-                    *result = MEMORY_OR_FILE_ERROR;
-                    return NULL;
+                    return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
                 }
             }
         }
 
-        if (!found_error && is_first_word_in(word, data_words, data_words_len))
+        if (is_first_word_in(word, data_words, data_words_len))
         {
             if (current_symbol)
             {
@@ -241,46 +331,38 @@ FILE* walkthrough(FILE* file, int* result)
 
             if (is_first_word_equal(word, ".data"))
             {
-                if (double_commas || end_with_comma)
+                ptr = skip_spaces(ptr);
+                if (double_commas || end_with_comma || ptr[0] == ',')
                 {
                     print_error("Comma misplaced", line_number);
                     found_error = 1;
+                    continue;
                 }
-                else
+
+                word = get_argument(&ptr);
+                while (!found_error && word)
                 {
-                    ptr = skip_spaces(ptr);
-                    if (ptr && ptr[0] == ',')
+                    int status;
+                    int number = parse_number(word, &status);
+                    if (status)
                     {
-                        print_error("Misplaced comma at start", line_number);
+                        print_error("Non-integer data", line_number);
                         found_error = 1;
+                    }
+                    else if (number > MAX_VALUE || number < MIN_VALUE)
+                    {
+                        print_error("Integer exceed limits", line_number);
+                        found_error = 1;
+                    }
+                    else if (!resize_array(&memory_arr, &DC, 1))
+                    {
+                        return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
                     }
                     else
                     {
-                        word = get_argument(&ptr);
-                        while (!found_error && word)
-                        {
-                            int status;
-                            int number = parse_number(word, &status);
-                            if (status)
-                            {
-                                print_error("Non-integer data", line_number);
-                                found_error = 1;
-                            }
-                            else if (number > MAX_VALUE || number < MIN_VALUE)
-                            {
-                                print_error("Integer exceed limits", line_number);
-                                found_error = 1;
-                            }
-                            else if (!append_to_memory(&memory_arr, &DC, number))
-                            {
-                                printf("Memory allocation failed\n");
-                                clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
-                                *result = MEMORY_OR_FILE_ERROR;
-                                return NULL;
-                            }
-                            word = get_argument(&ptr);
-                        }
+                        memory_arr[DC - 1] = number;
                     }
+                    word = get_argument(&ptr);
                 }
             }
             else if (is_first_word_equal(word, ".string"))
@@ -290,38 +372,53 @@ FILE* walkthrough(FILE* file, int* result)
                 {
                     print_error("String must start and end with: \" ", line_number);
                     found_error = 1;
+                    continue;
                 }
-                else
+
+                word[strlen(word) - 1] = '\0';
+                word++;
+
+                while (*word)
                 {
-                    word[strlen(word) - 1] = '\0';
+                    if (!resize_array(&memory_arr, &DC, 1))
+                    {
+                        return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+                    }
+                    memory_arr[DC - 1] = (int)*word;
                     word++;
+                }
 
-                    while (*word)
-                    {
-                        if (!append_to_memory(&memory_arr, &DC, *word))
-                        {
-                            printf("Memory allocation failed\n");
-                            clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
-                            *result = MEMORY_OR_FILE_ERROR;
-                            return NULL;
-                        }
-                        word++;
-                    }
+                if (!resize_array(&memory_arr, &DC, 1))
+                {
+                    return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+                }
+                memory_arr[DC - 1] = '\0';
+            }
+            else if (is_first_word_equal(word, ".mat"))
+            {
+                int rows, cols, size;
 
-                    if (!append_to_memory(&memory_arr, &DC, '\0'))
-                    {
-                        printf("Memory allocation failed\n");
-                        clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
-                        *result = MEMORY_OR_FILE_ERROR;
-                        return NULL;
-                    }
+                if (!parse_mat_brackets(&ptr, &rows, &cols, line_number))
+                {
+                    found_error = 1;
+                    continue;
+                }
+
+                size = rows * cols;
+                if (!resize_array(&memory_arr, &DC, size))
+                {
+                    return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+                }
+
+                if (!parse_mat_data(&ptr, size, memory_arr, &DC, line_number))
+                {
+                    found_error = 1;
+                    continue;
                 }
             }
-        } /* code each type of data */
-        /* entry\extern */
-        /* code line finding and code */
-        found_error = 0;
+        }
     }
+
     do_on_each_data(&symbols, (void (*)(void*))print); /* delete */
     for (line_number = 0; line_number < DC; line_number++)
     {
