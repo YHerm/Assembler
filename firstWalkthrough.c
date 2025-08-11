@@ -18,6 +18,20 @@ typedef struct Symbol
     int type;
 } Symbol;
 
+int append_to_memory(int** arr, int* count, int value)
+{
+    int* temp = realloc(*arr, (*count + 1) * sizeof(int));
+    if (temp == NULL)
+    {
+        return 0;
+    }
+    *arr = temp;
+    (*arr)[*count] = value;
+    (*count)++;
+    return 1;
+}
+
+
 /*
  * Returns the next argument in the line, split by commas.
  * It also trims whitespace around the argument.
@@ -243,7 +257,7 @@ FILE* walkthrough(FILE* file, int* result)
                     else
                     {
                         word = get_argument(&ptr);
-                        while (word)
+                        while (!found_error && word)
                         {
                             int status;
                             int number = parse_number(word, &status);
@@ -257,27 +271,50 @@ FILE* walkthrough(FILE* file, int* result)
                                 print_error("Integer exceed limits", line_number);
                                 found_error = 1;
                             }
-                            else
+                            else if (!append_to_memory(&memory_arr, &DC, number))
                             {
-                                int* temp = realloc(memory_arr, (DC + 1) * sizeof(int));
-                                if (temp == NULL)
-                                {
-                                    printf("Memory allocation failed\n");
-                                    clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
-                                    *result = MEMORY_OR_FILE_ERROR;
-                                    return NULL;
-                                }
-                                memory_arr = temp;
-                                memory_arr[DC] = number;
-                                DC++;
+                                printf("Memory allocation failed\n");
+                                clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
+                                *result = MEMORY_OR_FILE_ERROR;
+                                return NULL;
                             }
                             word = get_argument(&ptr);
                         }
                     }
+                }
+            }
+            else if (is_first_word_equal(word, ".string"))
+            {
+                word = get_word_and_rest_ptr(&ptr, " \t\n");
+                if (word[0] != '\"' || word[strlen(word) - 1] != '\"')
+                {
+                    print_error("String must start and end with: \" ", line_number);
+                    found_error = 1;
+                }
+                else
+                {
+                    word[strlen(word) - 1] = '\0';
+                    word++;
 
-                    /* find number
-                     code number to array
-                    find comma or end */
+                    while (*word)
+                    {
+                        if (!append_to_memory(&memory_arr, &DC, *word))
+                        {
+                            printf("Memory allocation failed\n");
+                            clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
+                            *result = MEMORY_OR_FILE_ERROR;
+                            return NULL;
+                        }
+                        word++;
+                    }
+
+                    if (!append_to_memory(&memory_arr, &DC, '\0'))
+                    {
+                        printf("Memory allocation failed\n");
+                        clean_first_walkthrough_memory(&symbols, command_arr, memory_arr);
+                        *result = MEMORY_OR_FILE_ERROR;
+                        return NULL;
+                    }
                 }
             }
         } /* code each type of data */
