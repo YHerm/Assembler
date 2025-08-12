@@ -5,5 +5,5 @@
 #include <stdlib.h>
 #include <string.h>
 
-FILE* walkthrough(FILE* file, int* result);
+FILE* walkthrough(FILE* file, int* result, List* macros);
 #endif

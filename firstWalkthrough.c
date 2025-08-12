@@ -6,6 +6,7 @@
 #include "listutil.h"
 #include "constants.h"
 #include "errorutil.h"
+#include "macroutil.h"
 
 #define CODE 1
 #define EXTERN 2
@@ -81,7 +82,7 @@ int is_symbol_definition(const char* word)
     return word && word[strlen(word) - 1] == ':';
 }
 
-int is_valid_symbol(char* symbol_name, char* saved_words[], int saved_words_len, List* symbols, int line)
+int is_valid_symbol(char* symbol_name, char* saved_words[], int saved_words_len, List* symbols, int line, List* macros)
 {
     int count = 0;
 
@@ -103,6 +104,11 @@ int is_valid_symbol(char* symbol_name, char* saved_words[], int saved_words_len,
     if (find_symbol(symbols, symbol_name))
     {
         print_error("Symbol already defined", line);
+        return 0;
+    }
+    if (find_macro(macros, symbol_name))
+    {
+        print_error("Symbol already defined as macro", line);
         return 0;
     }
     while (symbol_name[count])
@@ -237,7 +243,7 @@ int parse_mat_data(char** ptr, int size, int* memory_arr, int* DC, int line_numb
 }
 
 
-FILE* walkthrough(FILE* file, int* result)
+FILE* walkthrough(FILE* file, int* result, List* macros)
 {
     char* data_words[] = {".data", ".string", ".mat"};
     int data_words_len = sizeof(data_words) / sizeof(data_words[0]);
@@ -297,7 +303,7 @@ FILE* walkthrough(FILE* file, int* result)
                 print_warning("Symbol define before extern/entry", line_number);
                 free(symbol_name);
             }
-            else if (!is_valid_symbol(symbol_name, saved_words, saved_words_len, &symbols, line_number))
+            else if (!is_valid_symbol(symbol_name, saved_words, saved_words_len, &symbols, line_number, macros))
             {
                 free(symbol_name);
                 found_error = 1;
@@ -431,7 +437,7 @@ FILE* walkthrough(FILE* file, int* result)
         {
             char* symbol_name;
             word = get_word_and_rest_ptr(&ptr, " \t\n");
-            if (!is_valid_symbol(word, saved_words, saved_words_len, &symbols, line_number))
+            if (!is_valid_symbol(word, saved_words, saved_words_len, &symbols, line_number, macros))
             {
                 found_error = 1;
                 continue;

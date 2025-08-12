@@ -8,8 +8,9 @@
 
 int main(int argc, char *argv[]) {
     int i, result;
-    FILE *filePointer;
-    FILE *temp;
+    FILE* filePointer;
+    FILE* temp;
+    List macros = {NULL, NULL};
 
     if (argc < 2)
     {
@@ -34,7 +35,7 @@ int main(int argc, char *argv[]) {
         printf("Opened file: %s\n", fullFilename);
         free(fullFilename);
 
-        temp = pre_assemble(filePointer, filename, &result);
+        temp = pre_assemble(filePointer, filename, &result, &macros);
         fclose(filePointer);
         if (result == MEMORY_OR_FILE_ERROR) return 1;
         if (result == ASSEMBLE_ERROR) continue;
@@ -42,7 +43,7 @@ int main(int argc, char *argv[]) {
 
         rewind(filePointer);
 
-        temp = walkthrough(filePointer, &result);
+        temp = walkthrough(filePointer, &result, &macros);
         fclose(filePointer);
         if (result == MEMORY_OR_FILE_ERROR) return 1;
         if (result == ASSEMBLE_ERROR) continue;
