@@ -342,6 +342,13 @@ FILE* walkthrough(FILE* file, int* result)
                 }
 
                 word = get_argument(&ptr);
+                if (!word)
+                {
+                    print_error("Data with no args", line_number);
+                    found_error = 1;
+                    continue;
+                }
+
                 while (!found_error && word)
                 {
                     int status;
@@ -370,7 +377,7 @@ FILE* walkthrough(FILE* file, int* result)
             else if (is_first_word_equal(word, ".string"))
             {
                 word = get_word_and_rest_ptr(&ptr, " \t\n");
-                if (word[0] != '\"' || word[strlen(word) - 1] != '\"')
+                if (!word || word[0] != '\"' || word[strlen(word) - 1] != '\"')
                 {
                     print_error("String must start and end with: \" ", line_number);
                     found_error = 1;
