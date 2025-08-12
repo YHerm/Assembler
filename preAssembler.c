@@ -5,27 +5,7 @@
 #include "listutil.h"
 #include "errorutil.h"
 #include "constants.h"
-
-typedef struct Macro
-{
-    char* name;
-    char* buffer;
-} Macro;
-
-Macro* find_macro(List* list, char* word)
-{
-    Node* ptr = list->head;
-    while (ptr != NULL)
-    {
-        Macro* macro = ptr->data;
-        if (is_first_word_equal(macro->name, word))
-        {
-            return macro;
-        }
-        ptr = ptr->next;
-    }
-    return NULL;
-}
+#include "macroutil.h"
 
 void skip_line(char buffer[], FILE* file)
 {
@@ -39,13 +19,6 @@ void skip_line(char buffer[], FILE* file)
 int does_line_ended(char buffer[], FILE* file)
 {
     return strchr(buffer, '\n') == NULL && !feof(file);
-}
-
-void free_macro(Macro* macro)
-{
-    free(macro->name);
-    free(macro->buffer);
-    free(macro);
 }
 
 void clean_file(char* fullFilename, FILE* file)
