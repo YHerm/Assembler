@@ -1,16 +1,12 @@
 #include <stdio.h>
 #include <stdlib.h>
-
-#include "constants.h"
 #include "strutil.h"
 #include "preAssembler.h"
-#include "firstWalkthrough.h"
 
 int main(int argc, char *argv[]) {
-    int i, result;
-    FILE* filePointer;
-    FILE* temp;
-    List macros = {NULL, NULL};
+    int i;
+    FILE *filePointer;
+    FILE *temp;
 
     if (argc < 2)
     {
@@ -32,23 +28,14 @@ int main(int argc, char *argv[]) {
             continue;
         }
 
-        printf("Opened file: %s\n", fullFilename);
+        printf("Opened file: %s\n", fullFilename); /* assemble */
         free(fullFilename);
 
-        temp = pre_assemble(filePointer, filename, &result, &macros);
+        temp = pre_assemble(filePointer, filename);
         fclose(filePointer);
-        if (result == MEMORY_OR_FILE_ERROR) return 1;
-        if (result == ASSEMBLE_ERROR) continue;
+        if (temp == NULL) return 1;
+
         filePointer = temp;
-
-        rewind(filePointer);
-
-        temp = walkthrough(filePointer, &result, &macros);
-        fclose(filePointer);
-        if (result == MEMORY_OR_FILE_ERROR) return 1;
-        if (result == ASSEMBLE_ERROR) continue;
-        filePointer = temp;
-
         fclose(filePointer);
     }
 
