@@ -14,6 +14,21 @@
 
 #define EXTERN_ADDRESS 0
 
+#define IMMEDIATE 0
+#define DIRECT 1
+#define MAT 2
+#define REGISTER 3
+
+typedef struct Operation
+{
+    char* name;
+    int opcode;
+    int first_operand_count;
+    int first_operand_options[];
+    int second_operand_count;
+    int second_operand_options[];
+} Operation;
+
 typedef struct Symbol
 {
     char* name;
@@ -33,6 +48,18 @@ int resize_array(int** arr, int* length, int add)
     return 1;
 }
 
+Operation* find_operation(Operation operations[], int operations_len, char* word)
+{
+    int i;
+    for (i = 0; i < operations_len; i++)
+    {
+        if (is_first_word_equal(operations[i].name, word))
+        {
+            return &operations[i];
+        }
+    }
+    return NULL;
+}
 
 /*
  * Returns the next argument in the line, split by commas.
@@ -65,9 +92,9 @@ int parse_number(const char* text, int* status)
     return value;
 }
 
-Symbol* find_symbol(List* list, char* word)
+Symbol* find_symbol(List* symbols, char* word)
 {
-    Node* ptr = list->head;
+    Node* ptr = symbols->head;
     while (ptr)
     {
         Symbol* symbol = ptr->data;
@@ -247,6 +274,27 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
 {
     char* data_words[] = {".data", ".string", ".mat"};
     int data_words_len = sizeof(data_words) / sizeof(data_words[0]);
+    char* registers[] = {"r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7"};
+    int registers_len = sizeof(registers) / sizeof(registers[0]);
+    Operation operations[] = {
+        {"mov", 0, 4, {IMMEDIATE, DIRECT, MAT, REGISTER}, 3, {DIRECT, MAT, REGISTER}},
+        {"cmp", 1, 4, {IMMEDIATE, DIRECT, MAT, REGISTER}, 4, {IMMEDIATE, DIRECT, MAT, REGISTER}},
+        {"add", 2, 4, {IMMEDIATE, DIRECT, MAT, REGISTER}, 3, {DIRECT, MAT, REGISTER}},
+        {"sub", 3, 4, {IMMEDIATE, DIRECT, MAT, REGISTER}, 3, {DIRECT, MAT, REGISTER}},
+        {"lea", 4, 2, {DIRECT, MAT}, 3, {DIRECT, MAT, REGISTER}},
+        {"clr", 5, 0, {}, 3, {DIRECT, MAT, REGISTER}},
+        {"not", 6, 0, {}, 3, {DIRECT, MAT, REGISTER}},
+        {"inc", 7, 0, {}, 3, {DIRECT, MAT, REGISTER}},
+        {"dec", 8, 0, {}, 3, {DIRECT, MAT, REGISTER}},
+        {"jmp", 9, 0, {}, 3, {DIRECT, MAT, REGISTER}},
+        {"bne", 10, 0, {}, 3, {DIRECT, MAT, REGISTER}},
+        {"jsr", 11, 0, {}, 3, {DIRECT, MAT, REGISTER}},
+        {"red", 12, 0, {}, 3, {DIRECT, MAT, REGISTER}},
+        {"prn", 13, 0, {}, 4, {IMMEDIATE, DIRECT, MAT, REGISTER}},
+        {"rts", 14, 0, {}, 0, {}},
+        {"stop", 15, 0, {}, 0, {}},
+    };
+    int operations_len = sizeof(operations) / sizeof(operations[0]);
     char* saved_words[] = {
         "mov", "cmp", "add", "sub", "not", "clr", "lea", "inc", "dec", "jmp", "bne", "red", "prn", "jsr",
         "rts", "stop", "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "PSW", ".data", ".string", ".mat", ".entry", ".extern",
@@ -259,7 +307,6 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
     int* memory_arr = NULL;
 
     List symbols = {NULL, NULL};
-    Symbol* current_symbol = NULL;
 
     int line_number = 0;
     char buffer[MAX_LINE_LENGTH] = {0};
@@ -276,6 +323,8 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
 
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
     {
+        Operation* operation = NULL;
+        Symbol* symbol = NULL;
         int double_commas, end_with_comma;
         char* ptr = buffer;
         line_number++;
@@ -284,6 +333,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
 
         double_commas = has_2_consecutive_commas(buffer);
         end_with_comma = is_ending_with_comma(buffer);
+
 
         word = get_word_and_rest_ptr(&ptr, " \t\n");
         if (is_symbol_definition(word))
@@ -310,20 +360,20 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
             }
             else
             {
-                current_symbol = malloc(sizeof(Symbol));
-                if (!current_symbol)
+                symbol = malloc(sizeof(Symbol));
+                if (!symbol)
                 {
                     free(symbol_name);
                     return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
                 }
 
-                current_symbol->name = symbol_name;
-                current_symbol->address = 0; /* delete */
-                current_symbol->type = 0; /* delete */
+                symbol->name = symbol_name;
+                symbol->address = 0; /* delete */
+                symbol->type = 0; /* delete */
 
-                if (!insert_node(&symbols, current_symbol))
+                if (!insert_node(&symbols, symbol))
                 {
-                    free_symbol(current_symbol);
+                    free_symbol(symbol);
                     return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
                 }
             }
@@ -331,10 +381,10 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
 
         if (is_first_word_in(word, data_words, data_words_len))
         {
-            if (current_symbol)
+            if (symbol)
             {
-                current_symbol->address = DC;
-                current_symbol->type = DATA;
+                symbol->address = DC;
+                symbol->type = DATA;
             }
 
             if (is_first_word_equal(word, ".data"))
@@ -457,21 +507,98 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
             strncpy(symbol_name, word, strlen(word));
             symbol_name[strlen(word)] = '\0';
 
-            current_symbol = malloc(sizeof(Symbol));
-            if (!current_symbol)
+            symbol = malloc(sizeof(Symbol));
+            if (!symbol)
             {
                 free(symbol_name);
                 return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
             }
 
-            current_symbol->name = symbol_name;
-            current_symbol->address = EXTERN_ADDRESS;
-            current_symbol->type = EXTERN;
+            symbol->name = symbol_name;
+            symbol->address = EXTERN_ADDRESS;
+            symbol->type = EXTERN;
 
-            if (!insert_node(&symbols, current_symbol))
+            if (!insert_node(&symbols, symbol))
             {
-                free_symbol(current_symbol);
+                free_symbol(symbol);
                 return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+            }
+        }
+
+        else if ((operation = find_operation(operations, operations, word)))
+        {
+            if (symbol)
+            {
+                symbol->address = IC;
+                symbol->type = CODE;
+            }
+
+            ptr = skip_spaces(ptr);
+            if (ptr && (ptr[0] == ',' || double_commas || end_with_comma))
+            {
+                print_error("Comma misplaced", line_number);
+                found_error = 1;
+                continue;
+            }
+
+            if (operation->first_operand_count != 0)
+            {
+                word = get_argument(&ptr);
+                int type;
+                char* in_brackets;
+                if (word[0] == '#')
+                {
+                    int number, status;
+                    type = IMMEDIATE;
+                    number = parse_number(word++, &status);
+                    if (status)
+                    {
+                        print_error("Non-integer data", line_number);
+                        found_error = 1;
+                    }
+                    else if (number > MAX_VALUE || number < MIN_VALUE)
+                    {
+                        print_error("Integer exceed limits", line_number);
+                        found_error = 1;
+                    }
+                    /* code number */
+                }
+                else if (is_first_word_in(word, registers, registers_len))
+                {
+                    int number, status;
+                    type = REGISTER;
+                    number = parse_number(word++, &status);
+                    number <<= 6;
+                    /* code number */
+                }
+                else if ((in_brackets = strchr(word, '[')))
+                {
+                    type = MAT;
+                    int rows, cols, size;
+
+                    if (!parse_mat_brackets(&ptr, &rows, &cols, line_number))
+                    {
+                        found_error = 1;
+                        continue;
+                    }
+                }
+                else
+                {
+                    type = DIRECT;
+                }
+            }
+
+            if (operation->second_operand_count != 0)
+            {
+                word = get_argument(&ptr);
+            }
+
+            word = get_word_and_rest_ptr(&ptr, " \t\n");
+            if (word)
+            {
+                found_error = 1;
+                print_error("Extraneous text after end of line", line_number);
+                continue;
             }
         }
     }
