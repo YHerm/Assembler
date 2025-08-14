@@ -153,6 +153,23 @@ int is_valid_symbol(char* symbol_name, char* saved_words[], int saved_words_len,
     return 1;
 }
 
+int is_valid_number_parse(char* word, int line_number, int* number, int max_value)
+{
+    int status;
+    *number = parse_number(word, &status);
+    if (status)
+    {
+        print_error("Non-integer data", line_number);
+        return 0;
+    }
+    if (*number > max_value || *number < -max_value - 1)
+    {
+        print_error("Integer exceed limits", line_number);
+        return 0;
+    }
+    return 1;
+}
+
 void free_symbol(Symbol* symbol)
 {
     free(symbol->name);
@@ -227,7 +244,7 @@ int parse_mat_brackets(char** ptr, char** first_word, char** second_word, int li
 
 int parse_mat_data(char** ptr, int size, int* memory_arr, int* DC, int line_number)
 {
-    int status, i;
+    int i;
     char* word;
 
     *ptr = skip_spaces(*ptr);
@@ -240,15 +257,9 @@ int parse_mat_data(char** ptr, int size, int* memory_arr, int* DC, int line_numb
     word = get_argument(ptr);
     for (i = 0; i < size && word; i++)
     {
-        int number = parse_number(word, &status);
-        if (status)
+        int number;
+        if (!is_valid_number_parse(word, line_number, &number, MAX_DATA_VALUE))
         {
-            print_error("Non-integer data", line_number);
-            return 0;
-        }
-        if (number > MAX_VALUE || number < MIN_VALUE)
-        {
-            print_error("Integer exceed limits", line_number);
             return 0;
         }
         memory_arr[*DC - size + i] = number;
@@ -260,21 +271,48 @@ int parse_mat_data(char** ptr, int size, int* memory_arr, int* DC, int line_numb
     return 1;
 }
 
+int get_address_option(char* word, char* registers[], int registers_count)
+{
+    if (word[0] == '#')
+        return IMMEDIATE;
+    if (is_first_word_in(word, registers, registers_count))
+        return REGISTER;
+    if (strchr(word, '['))
+        return MAT;
+    return DIRECT;
+}
+
+int get_cell_num_by_address_option(int address_option)
+{
+    return address_option == MAT ? 2 : 1;
+}
+
+
+void print_first_10_bits_twos_complement(int value) {
+    unsigned int masked = value & 0x3FF;
+    int i;
+
+    for (i = 9; i >= 0; i--) {
+        unsigned int bit = (masked >> i) & 1;
+        printf("%u", bit);
+    }
+    printf("\n");
+}
 
 FILE* walkthrough(FILE* file, int* result, List* macros)
 {
     char* data_words[] = {".data", ".string", ".mat"};
-    int data_words_len = sizeof(data_words) / sizeof(data_words[0]);
+    int data_words_count = sizeof(data_words) / sizeof(data_words[0]);
 
     char* registers[] = {"r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7"};
-    int registers_len = sizeof(registers) / sizeof(registers[0]);
+    int registers_count = sizeof(registers) / sizeof(registers[0]);
 
     char* saved_words[] = {
         "mov", "cmp", "add", "sub", "not", "clr", "lea", "inc", "dec", "jmp", "bne", "red", "prn", "jsr",
         "rts", "stop", "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "PSW", ".data", ".string", ".mat", ".entry", ".extern",
         "data", "string", "mat", "entry", "extern"
     };
-    int saved_words_len = sizeof(saved_words) / sizeof(saved_words[0]);
+    int saved_words_count = sizeof(saved_words) / sizeof(saved_words[0]);
 
     int IC = 0, DC = 0;
     int* command_arr = NULL;
@@ -410,7 +448,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
     memory_arr = malloc(sizeof(int));
     if (command_arr == NULL || memory_arr == NULL)
     {
-        return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+        return memory_file_error(&memory_arr, &symbols, &command_arr, result);
     }
 
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
@@ -434,7 +472,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
             symbol_name = malloc(strlen(word));
             if (!symbol_name)
             {
-                return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+                return memory_file_error(&memory_arr, &symbols, &command_arr, result);
             }
             strncpy(symbol_name, word, strlen(word) - 1);
             symbol_name[strlen(word) - 1] = '\0';
@@ -445,7 +483,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                 print_warning("Symbol define before extern/entry", line_number);
                 free(symbol_name);
             }
-            else if (!is_valid_symbol(symbol_name, saved_words, saved_words_len, &symbols, line_number, macros))
+            else if (!is_valid_symbol(symbol_name, saved_words, saved_words_count, &symbols, line_number, macros))
             {
                 free(symbol_name);
                 found_error = 1;
@@ -456,7 +494,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                 if (!symbol)
                 {
                     free(symbol_name);
-                    return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+                    return memory_file_error(&memory_arr, &symbols, &command_arr, result);
                 }
 
                 symbol->name = symbol_name;
@@ -466,12 +504,12 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                 if (!insert_node(&symbols, symbol))
                 {
                     free_symbol(symbol);
-                    return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+                    return memory_file_error(&memory_arr, &symbols, &command_arr, result);
                 }
             }
         }
 
-        if (is_first_word_in(word, data_words, data_words_len))
+        if (is_first_word_in(word, data_words, data_words_count))
         {
             if (symbol)
             {
@@ -499,21 +537,14 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
 
                 while (!found_error && word)
                 {
-                    int status;
-                    int number = parse_number(word, &status);
-                    if (status)
+                    int number;
+                    if (!is_valid_number_parse(word, line_number, &number, MAX_DATA_VALUE))
                     {
-                        print_error("Non-integer data", line_number);
-                        found_error = 1;
-                    }
-                    else if (number > MAX_VALUE || number < MIN_VALUE)
-                    {
-                        print_error("Integer exceed limits", line_number);
                         found_error = 1;
                     }
                     else if (!resize_array(&memory_arr, &DC, 1))
                     {
-                        return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+                        return memory_file_error(&memory_arr, &symbols, &command_arr, result);
                     }
                     else
                     {
@@ -539,7 +570,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                 {
                     if (!resize_array(&memory_arr, &DC, 1))
                     {
-                        return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+                        return memory_file_error(&memory_arr, &symbols, &command_arr, result);
                     }
                     memory_arr[DC - 1] = (int)*word;
                     word++;
@@ -547,7 +578,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
 
                 if (!resize_array(&memory_arr, &DC, 1))
                 {
-                    return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+                    return memory_file_error(&memory_arr, &symbols, &command_arr, result);
                 }
                 memory_arr[DC - 1] = '\0';
             }
@@ -580,7 +611,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                 size = rows * cols;
                 if (!resize_array(&memory_arr, &DC, size))
                 {
-                    return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+                    return memory_file_error(&memory_arr, &symbols, &command_arr, result);
                 }
 
                 if (!parse_mat_data(&ptr, size, memory_arr, &DC, line_number))
@@ -595,7 +626,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
         {
             char* symbol_name;
             word = get_word_and_rest_ptr(&ptr, " \t\n");
-            if (!is_valid_symbol(word, saved_words, saved_words_len, &symbols, line_number, macros))
+            if (!is_valid_symbol(word, saved_words, saved_words_count, &symbols, line_number, macros))
             {
                 found_error = 1;
                 continue;
@@ -610,7 +641,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
             symbol_name = malloc(strlen(word) + 1);
             if (!symbol_name)
             {
-                return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+                return memory_file_error(&memory_arr, &symbols, &command_arr, result);
             }
             strncpy(symbol_name, word, strlen(word));
             symbol_name[strlen(word)] = '\0';
@@ -619,7 +650,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
             if (!symbol)
             {
                 free(symbol_name);
-                return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+                return memory_file_error(&memory_arr, &symbols, &command_arr, result);
             }
 
             symbol->name = symbol_name;
@@ -629,12 +660,20 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
             if (!insert_node(&symbols, symbol))
             {
                 free_symbol(symbol);
-                return memory_file_error(&memory_arr, &symbols, &command_arr, &found_error);
+                return memory_file_error(&memory_arr, &symbols, &command_arr, result);
             }
         }
 
-        else if ((operation = find_operation(operations, OPERATIONS_COUNT, word)) && 0)
+        else if ((operation = find_operation(operations, OPERATIONS_COUNT, word)))
         {
+            int src_address_option = 0;
+            int dst_address_option = 0;
+            char* src = NULL;
+            char* dst = NULL;
+            int size = 0;
+            int is_2_reg = 0;
+            int command_code = 0;
+
             if (symbol)
             {
                 symbol->address = IC;
@@ -649,58 +688,163 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                 continue;
             }
 
+            size++; /* cell for instruction coding */
+
             if (operation->src_count != 0)
             {
-                int type;
-                char* in_brackets;
-                word = get_argument(&ptr);
-                if (word[0] == '#')
-                {
-                    int number, status;
-                    type = IMMEDIATE;
-                    number = parse_number(word++, &status);
-                    if (status)
-                    {
-                        print_error("Non-integer data", line_number);
-                        found_error = 1;
-                    }
-                    else if (number > MAX_VALUE || number < MIN_VALUE)
-                    {
-                        print_error("Integer exceed limits", line_number);
-                        found_error = 1;
-                    }
-                    /* code number */
-                }
-                else if (is_first_word_in(word, registers, registers_len))
-                {
-                    int number, status;
-                    type = REGISTER;
-                    number = parse_number(word++, &status);
-                    number <<= 6;
-                    /* code number */
-                }
-                else if ((in_brackets = strchr(word, '[')))
-                {
-                    char* first_word;
-                    char* second_word;
-                    type = MAT;
-
-                    if (!parse_mat_brackets(&ptr, &first_word, &second_word, line_number))
-                    {
-                        found_error = 1;
-                        continue;
-                    }
-                }
-                else
-                {
-                    type = DIRECT;
-                }
-                printf("for unused %d\n", type);
+                src = get_argument(&ptr);
+                src_address_option = get_address_option(src, registers, registers_count);
+                size += get_cell_num_by_address_option(src_address_option);
             }
 
             if (operation->dst_count != 0)
             {
-                word = get_argument(&ptr);
+                dst = get_argument(&ptr);
+                dst_address_option = get_address_option(dst, registers, registers_count);
+                size += get_cell_num_by_address_option(dst_address_option);
+            }
+
+            if (dst_address_option == src_address_option && src_address_option == REGISTER)
+            {
+                is_2_reg = 1;
+                size--;
+            }
+
+            if (!resize_array(&command_arr, &IC, size))
+            {
+                return memory_file_error(&memory_arr, &symbols, &command_arr, result);
+            }
+
+            /* todo: add ARE */
+            command_code += (dst_address_option << 2);
+            command_code += (src_address_option << 4);
+            command_code += (operation->opcode << 6);
+            command_arr[IC - size] = command_code;
+
+            if (operation->src_count != 0)
+            {
+                if (src_address_option == IMMEDIATE)
+                {
+                    int number;
+                    if (!is_valid_number_parse(src+1, line_number, &number, MAX_CODE_VALUE))
+                    {
+                        found_error = 1;
+                        continue;
+                    }
+
+                    command_arr[IC - size + 1] = number << 2;
+                    size--;
+                }
+                else if (src_address_option == DIRECT)
+                {
+                    List empty = {NULL, NULL};
+                    if (!is_valid_symbol(src, saved_words, saved_words_count, &empty, line_number, macros))
+                    {
+                        found_error = 1;
+                        continue;
+                    }
+
+                    command_arr[IC - size + 1] = 0;
+                    size--;
+                    /* todo: code address */
+                }
+                else if (src_address_option == MAT)
+                {
+                    char* first_word;
+                    char* second_word;
+                    int status, rows, cols;
+
+                    src = strchr(src, '[');
+                    if (!parse_mat_brackets(&src, &first_word, &second_word, line_number))
+                    {
+                        found_error = 1;
+                        continue;
+                    }
+
+                    if (!is_first_word_in(first_word, registers, registers_count) || !is_first_word_in(
+                        second_word, registers, registers_count))
+                    {
+                        print_error("Not registers in brackets", line_number);
+                        continue;
+                    }
+
+                    rows = parse_number(first_word+1, &status);
+                    cols = parse_number(second_word+1, &status);
+                    command_arr[IC - size + 1] = 0; /* todo: add find mat name and delete */
+                    command_arr[IC - size + 2] = (rows << 6) + (cols << 2);
+                    size -= 2;
+                }
+                else if (src_address_option == REGISTER)
+                {
+                    int number, status;
+                    number = parse_number(src+1, &status);
+                    number <<= 6;
+                    command_arr[IC - size + 1] = number;
+                    size--;
+                }
+            }
+
+            if (operation->dst_count != 0)
+            {
+                if (dst_address_option == IMMEDIATE)
+                {
+                    int number;
+                    if (!is_valid_number_parse(dst+1, line_number, &number, MAX_CODE_VALUE))
+                    {
+                        found_error = 1;
+                        continue;
+                    }
+
+                    command_arr[IC - size + 1] = number << 2;
+                }
+                else if (dst_address_option == DIRECT)
+                {
+                    List empty = {NULL, NULL};
+                    if (!is_valid_symbol(dst, saved_words, saved_words_count, &empty, line_number, macros))
+                    {
+                        found_error = 1;
+                        continue;
+                    }
+
+                    command_arr[IC - size + 1] = 0;
+                    /* todo: code address */
+                }
+                else if (dst_address_option == MAT)
+                {
+                    char* first_word;
+                    char* second_word;
+                    int status, rows, cols;
+
+                    dst = strchr(dst, '[');
+                    if (!parse_mat_brackets(&dst, &first_word, &second_word, line_number))
+                    {
+                        found_error = 1;
+                        continue;
+                    }
+
+                    if (!is_first_word_in(first_word, registers, registers_count) || !is_first_word_in(
+                        second_word, registers, registers_count))
+                    {
+                        print_error("Not registers in brackets", line_number);
+                        continue;
+                    }
+
+                    rows = parse_number(first_word+1, &status);
+                    cols = parse_number(second_word+1, &status);
+                    command_arr[IC - size + 1] = 0; /* todo: add find mat name and delete */
+                    command_arr[IC - size + 2] = (rows << 6) + (cols << 2);
+                }
+                else if (dst_address_option == REGISTER)
+                {
+                    int number, status;
+                    number = parse_number(dst+1, &status);
+                    number <<= 2;
+                    if (is_2_reg)
+                    {
+                        command_arr[IC - size] += number;
+                    }
+                    else command_arr[IC - size + 1] = number;
+                }
             }
 
             word = get_word_and_rest_ptr(&ptr, " \t\n");
@@ -719,7 +863,12 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
         printf("%d, ", memory_arr[line_number]);
     }
     printf("\n");
-    printf("%d%d\n", IC, found_error); /* delete */
+    for (line_number = 0; line_number < IC; line_number++)
+    {
+        print_first_10_bits_twos_complement(command_arr[line_number]);
+    }
+    printf("\n");
+    printf("%d\n", found_error); /* delete */
     *result = ASSEMBLE_ERROR; /* make it good */
     clean_first_walkthrough_memory(&symbols, command_arr, memory_arr); /* move to after second walkthrough */
     return NULL;

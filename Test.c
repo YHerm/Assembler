@@ -49,15 +49,6 @@ char* get_word_and_rest_ptr(char** line, char chars_to_skip[])
 }
 
 int main() {
-    char str[] = ",       my ,string ,\t is ,very ,cool";
-    char skip[] = " \t";
-    char* ptr = str;
-    char* word;
-
-    while ((word = get_word_and_rest_ptr(&ptr, skip)))
-    {
-        printf("word: '%s'\n", word);
-        printf("rest: '%s'\n", ptr);
-    }
+    printf("%d", 1<<4);
     return 0;
 }
