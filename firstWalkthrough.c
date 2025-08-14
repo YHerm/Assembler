@@ -710,6 +710,8 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                 size--;
             }
 
+            /* todo make sure src_address_option, dst_address_option are in the options array */
+
             if (!resize_array(&command_arr, &IC, size))
             {
                 return memory_file_error(&memory_arr, &symbols, &command_arr, result);
