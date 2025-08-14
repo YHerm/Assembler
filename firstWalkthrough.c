@@ -19,14 +19,17 @@
 #define MAT 2
 #define REGISTER 3
 
+
+#define OPERATIONS_COUNT 16
+
 typedef struct Operation
 {
     char* name;
     int opcode;
-    int first_operand_count;
-    int first_operand_options[];
-    int second_operand_count;
-    int second_operand_options[];
+    int src_count;
+    int* src_options;
+    int dst_count;
+    int* dst_options;
 } Operation;
 
 typedef struct Symbol
@@ -48,10 +51,10 @@ int resize_array(int** arr, int* length, int add)
     return 1;
 }
 
-Operation* find_operation(Operation operations[], int operations_len, char* word)
+Operation* find_operation(Operation operations[], int operations_count, char* word)
 {
     int i;
-    for (i = 0; i < operations_len; i++)
+    for (i = 0; i < operations_count; i++)
     {
         if (is_first_word_equal(operations[i].name, word))
         {
@@ -177,11 +180,9 @@ void print(Symbol* symbol)
     printf("%s, %d, %d\n", symbol->name, symbol->address, symbol->type);
 }
 
-int parse_mat_brackets(char** ptr, int* rows, int* cols, int line_number)
+int parse_mat_brackets(char** ptr, char** first_word, char** second_word, int line_number)
 {
-    int status;
     char* word;
-
     *ptr = skip_spaces(*ptr);
 
     if (**ptr != '[' || *(*ptr + 1) == ']' || *(*ptr + 1) == '[')
@@ -201,12 +202,7 @@ int parse_mat_brackets(char** ptr, int* rows, int* cols, int line_number)
     word[strlen(word) - 1] = '\0';
     word = trim_whitespace(word);
 
-    *rows = parse_number(word, &status);
-    if (status)
-    {
-        print_error("Non-integer data in brackets", line_number);
-        return 0;
-    }
+    *first_word = word;
 
     word = get_word_and_rest_ptr(ptr, " \t\n");
     *ptr = skip_spaces(*ptr);
@@ -224,12 +220,7 @@ int parse_mat_brackets(char** ptr, int* rows, int* cols, int line_number)
         word[strlen(word) - 1] = '\0';
     }
 
-    *cols = parse_number(trim_whitespace(word), &status);
-    if (status)
-    {
-        print_error("Non-integer data in brackets", line_number);
-        return 0;
-    }
+    *second_word = word;
 
     return 1;
 }
@@ -274,27 +265,10 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
 {
     char* data_words[] = {".data", ".string", ".mat"};
     int data_words_len = sizeof(data_words) / sizeof(data_words[0]);
+
     char* registers[] = {"r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7"};
     int registers_len = sizeof(registers) / sizeof(registers[0]);
-    Operation operations[] = {
-        {"mov", 0, 4, {IMMEDIATE, DIRECT, MAT, REGISTER}, 3, {DIRECT, MAT, REGISTER}},
-        {"cmp", 1, 4, {IMMEDIATE, DIRECT, MAT, REGISTER}, 4, {IMMEDIATE, DIRECT, MAT, REGISTER}},
-        {"add", 2, 4, {IMMEDIATE, DIRECT, MAT, REGISTER}, 3, {DIRECT, MAT, REGISTER}},
-        {"sub", 3, 4, {IMMEDIATE, DIRECT, MAT, REGISTER}, 3, {DIRECT, MAT, REGISTER}},
-        {"lea", 4, 2, {DIRECT, MAT}, 3, {DIRECT, MAT, REGISTER}},
-        {"clr", 5, 0, {}, 3, {DIRECT, MAT, REGISTER}},
-        {"not", 6, 0, {}, 3, {DIRECT, MAT, REGISTER}},
-        {"inc", 7, 0, {}, 3, {DIRECT, MAT, REGISTER}},
-        {"dec", 8, 0, {}, 3, {DIRECT, MAT, REGISTER}},
-        {"jmp", 9, 0, {}, 3, {DIRECT, MAT, REGISTER}},
-        {"bne", 10, 0, {}, 3, {DIRECT, MAT, REGISTER}},
-        {"jsr", 11, 0, {}, 3, {DIRECT, MAT, REGISTER}},
-        {"red", 12, 0, {}, 3, {DIRECT, MAT, REGISTER}},
-        {"prn", 13, 0, {}, 4, {IMMEDIATE, DIRECT, MAT, REGISTER}},
-        {"rts", 14, 0, {}, 0, {}},
-        {"stop", 15, 0, {}, 0, {}},
-    };
-    int operations_len = sizeof(operations) / sizeof(operations[0]);
+
     char* saved_words[] = {
         "mov", "cmp", "add", "sub", "not", "clr", "lea", "inc", "dec", "jmp", "bne", "red", "prn", "jsr",
         "rts", "stop", "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "PSW", ".data", ".string", ".mat", ".entry", ".extern",
@@ -313,6 +287,124 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
     char* word = NULL;
 
     int found_error = 0;
+
+    int all_address_options[4] = {IMMEDIATE, DIRECT, MAT, REGISTER};
+    int all_address_options_except_immediate[3] = {DIRECT, MAT, REGISTER};
+    int direct_and_mat[2] = {DIRECT, MAT};
+
+    Operation operations[OPERATIONS_COUNT];
+
+    operations[0].name = "mov";
+    operations[0].opcode = 0;
+    operations[0].src_count = 4;
+    operations[0].src_options = all_address_options;
+    operations[0].dst_count = 3;
+    operations[0].dst_options = all_address_options_except_immediate;
+
+    operations[1].name = "cmp";
+    operations[1].opcode = 1;
+    operations[1].src_count = 4;
+    operations[1].src_options = all_address_options;
+    operations[1].dst_count = 4;
+    operations[1].dst_options = all_address_options;
+
+    operations[2].name = "add";
+    operations[2].opcode = 2;
+    operations[2].src_count = 4;
+    operations[2].src_options = all_address_options;
+    operations[2].dst_count = 3;
+    operations[2].dst_options = all_address_options_except_immediate;
+
+    operations[3].name = "sub";
+    operations[3].opcode = 3;
+    operations[3].src_count = 4;
+    operations[3].src_options = all_address_options;
+    operations[3].dst_count = 3;
+    operations[3].dst_options = all_address_options_except_immediate;
+
+    operations[4].name = "lea";
+    operations[4].opcode = 4;
+    operations[4].src_count = 2;
+    operations[4].src_options = direct_and_mat;
+    operations[4].dst_count = 3;
+    operations[4].dst_options = all_address_options_except_immediate;
+
+    operations[5].name = "clr";
+    operations[5].opcode = 5;
+    operations[5].src_count = 0;
+    operations[5].src_options = NULL;
+    operations[5].dst_count = 3;
+    operations[5].dst_options = all_address_options_except_immediate;
+
+    operations[6].name = "not";
+    operations[6].opcode = 6;
+    operations[6].src_count = 0;
+    operations[6].src_options = NULL;
+    operations[6].dst_count = 3;
+    operations[6].dst_options = all_address_options_except_immediate;
+
+    operations[7].name = "inc";
+    operations[7].opcode = 7;
+    operations[7].src_count = 0;
+    operations[7].src_options = NULL;
+    operations[7].dst_count = 3;
+    operations[7].dst_options = all_address_options_except_immediate;
+
+    operations[8].name = "dec";
+    operations[8].opcode = 8;
+    operations[8].src_count = 0;
+    operations[8].src_options = NULL;
+    operations[8].dst_count = 3;
+    operations[8].dst_options = all_address_options_except_immediate;
+
+    operations[9].name = "jmp";
+    operations[9].opcode = 9;
+    operations[9].src_count = 0;
+    operations[9].src_options = NULL;
+    operations[9].dst_count = 3;
+    operations[9].dst_options = all_address_options_except_immediate;
+
+    operations[10].name = "bne";
+    operations[10].opcode = 10;
+    operations[10].src_count = 0;
+    operations[10].src_options = NULL;
+    operations[10].dst_count = 3;
+    operations[10].dst_options = all_address_options_except_immediate;
+
+    operations[11].name = "jsr";
+    operations[11].opcode = 11;
+    operations[11].src_count = 0;
+    operations[11].src_options = NULL;
+    operations[11].dst_count = 3;
+    operations[11].dst_options = all_address_options_except_immediate;
+
+    operations[12].name = "red";
+    operations[12].opcode = 12;
+    operations[12].src_count = 0;
+    operations[12].src_options = NULL;
+    operations[12].dst_count = 3;
+    operations[12].dst_options = all_address_options_except_immediate;
+
+    operations[13].name = "prn";
+    operations[13].opcode = 13;
+    operations[13].src_count = 0;
+    operations[13].src_options = NULL;
+    operations[13].dst_count = 4;
+    operations[13].dst_options = all_address_options;
+
+    operations[14].name = "rts";
+    operations[14].opcode = 14;
+    operations[14].src_count = 0;
+    operations[14].src_options = NULL;
+    operations[14].dst_count = 0;
+    operations[14].dst_options = NULL;
+
+    operations[15].name = "stop";
+    operations[15].opcode = 15;
+    operations[15].src_count = 0;
+    operations[15].src_options = NULL;
+    operations[15].dst_count = 0;
+    operations[15].dst_options = NULL;
 
     command_arr = malloc(sizeof(int));
     memory_arr = malloc(sizeof(int));
@@ -461,11 +553,27 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
             }
             else if (is_first_word_equal(word, ".mat"))
             {
-                int rows, cols, size;
+                int rows, cols, size, status;
+                char* first_word;
+                char* second_word;
 
-                if (!parse_mat_brackets(&ptr, &rows, &cols, line_number))
+                if (!parse_mat_brackets(&ptr, &first_word, &second_word, line_number))
                 {
                     found_error = 1;
+                    continue;
+                }
+
+                rows = parse_number(first_word, &status);
+                if (status)
+                {
+                    print_error("Non-integer data in brackets", line_number);
+                    continue;
+                }
+
+                cols = parse_number(second_word, &status);
+                if (status)
+                {
+                    print_error("Non-integer data in brackets", line_number);
                     continue;
                 }
 
@@ -525,7 +633,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
             }
         }
 
-        else if ((operation = find_operation(operations, operations, word)))
+        else if ((operation = find_operation(operations, OPERATIONS_COUNT, word)) && 0)
         {
             if (symbol)
             {
@@ -541,11 +649,11 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                 continue;
             }
 
-            if (operation->first_operand_count != 0)
+            if (operation->src_count != 0)
             {
-                word = get_argument(&ptr);
                 int type;
                 char* in_brackets;
+                word = get_argument(&ptr);
                 if (word[0] == '#')
                 {
                     int number, status;
@@ -573,10 +681,11 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                 }
                 else if ((in_brackets = strchr(word, '[')))
                 {
+                    char* first_word;
+                    char* second_word;
                     type = MAT;
-                    int rows, cols, size;
 
-                    if (!parse_mat_brackets(&ptr, &rows, &cols, line_number))
+                    if (!parse_mat_brackets(&ptr, &first_word, &second_word, line_number))
                     {
                         found_error = 1;
                         continue;
@@ -586,9 +695,10 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                 {
                     type = DIRECT;
                 }
+                printf("for unused %d\n", type);
             }
 
-            if (operation->second_operand_count != 0)
+            if (operation->dst_count != 0)
             {
                 word = get_argument(&ptr);
             }
