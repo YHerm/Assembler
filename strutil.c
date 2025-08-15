@@ -160,3 +160,34 @@ char* get_word_and_rest_ptr(char** line, char chars_to_skip[])
 
     return start;
 }
+
+/*
+ * Returns the next argument in the line, split by commas.
+ * It also trims whitespace around the argument.
+ * Returns NULL when there are no more arguments left.
+ */
+char* get_argument(char** ptr)
+{
+    char* arg = get_word_and_rest_ptr(ptr, ","); /* Extracts the next argument from the input by splitting at commas */
+    return arg ? trim_whitespace(arg) : NULL;
+}
+
+/*
+ * Converts a string to a double. Sets *result to SUCCESS if it's a valid number, otherwise FAIL.
+ * Returns the parsed number (or 0 if invalid).
+ */
+int parse_number(const char* text, int* status, int base)
+{
+    char* endptr; /* Pointer to the position in the string immediately following the parsed number */
+    int value; /* The numeric value converted from the argument string */
+
+    if (!text)
+    {
+        *status = 1;
+        return -1;
+    }
+
+    value = strtol(text, &endptr, base);
+    *status = (*text && *endptr == '\0') ? 0 : 1;
+    return value;
+}

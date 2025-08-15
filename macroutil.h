@@ -1,9 +1,7 @@
 #ifndef MACROUTIL_H
 #define MACROUTIL_H
 
-#include <stdio.h>
 #include "listutil.h"
-#include "strutil.h"
 
 typedef struct Macro
 {

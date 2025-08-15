@@ -7,13 +7,10 @@
 Macro* find_macro(List* list, char* word)
 {
     Node* ptr = list->head;
-    while (ptr != NULL)
+    while (ptr)
     {
         Macro* macro = ptr->data;
-        if (is_first_word_equal(macro->name, word))
-        {
-            return macro;
-        }
+        if (is_first_word_equal(macro->name, word)) return macro;
         ptr = ptr->next;
     }
     return NULL;
