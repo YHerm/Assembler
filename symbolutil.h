@@ -3,6 +3,9 @@
 
 #define MAX_SYMBOL_LENGTH 30
 
+#include "symbolutil.h"
+#include "listutil.h"
+
 typedef struct Symbol
 {
     char* name;

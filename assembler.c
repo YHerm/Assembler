@@ -5,6 +5,7 @@
 #include "strutil.h"
 #include "preAssembler.h"
 #include "firstWalkthrough.h"
+#include "macroutil.h"
 
 int main(int argc, char *argv[]) {
     int i, result;
@@ -45,6 +46,9 @@ int main(int argc, char *argv[]) {
 
         temp = walkthrough(filePointer, &result, &macros);
         fclose(filePointer);
+        do_on_each_data(&macros, (void (*)(void*))free_macro);
+        free_list(&macros);
+
         if (result == MEMORY_OR_FILE_ERROR) return 1;
         if (result == ASSEMBLE_ERROR) continue;
         filePointer = temp;
