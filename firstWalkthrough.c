@@ -266,7 +266,7 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
     cols = parse_number(second_word + 1, &status, DEFAULT_BASE);
     command_arr[*IC - *L + 1] = 0; /* todo: add find mat name and delete */
     command_arr[*IC - *L + 2] = A + (rows << SRC_REG_FIRST_BIT) + (cols << DST_REG_FIRST_BIT);
-    *L -= 2;
+    (*L) -= 2;
     return 1;
 }
 
@@ -275,11 +275,7 @@ int handle_register(char* operand, int* IC, int command_arr[], int* L, int is_sr
     int number, status;
     number = parse_number(operand + 1, &status, DEFAULT_BASE);
     number <<= (is_src ? SRC_REG_FIRST_BIT : DST_REG_FIRST_BIT);
-    if (is_src)
-    {
-        command_arr[*IC - *L] = A + number;
-    }
-    else if (is_2_reg)
+    if (is_2_reg && !is_src)
     {
         command_arr[*IC - *L] += number;
     }
@@ -741,7 +737,6 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                 is_2_reg = 1;
                 L--;
             }
-
             if (!resize_array(&command_arr, &IC, L))
             {
                 return memory_file_error(&memory_arr, &symbols, &command_arr, result);
@@ -753,17 +748,23 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
             command_code += (operation->opcode << OPERATION_FIRST_BIT);
             command_arr[IC - L] = command_code;
 
-            if (!process_operand(src_address_option, src, line_number, &IC, command_arr, &L, saved_words, saved_words_count,
-                                 macros, registers, registers_count, 1, is_2_reg, operation))
+            if (operation->src_count != 0)
             {
-                found_error = 1;
-                continue;
+                if (!process_operand(src_address_option, src, line_number, &IC, command_arr, &L, saved_words, saved_words_count,
+                                     macros, registers, registers_count, 1, is_2_reg, operation))
+                {
+                    found_error = 1;
+                    continue;
+                }
             }
-            if (!process_operand(dst_address_option, dst, line_number, &IC, command_arr, &L, saved_words, saved_words_count,
-                                 macros, registers, registers_count, 0, is_2_reg, operation))
+            if (operation->dst_count != 0)
             {
-                found_error = 1;
-                continue;
+                if (!process_operand(dst_address_option, dst, line_number, &IC, command_arr, &L, saved_words, saved_words_count,
+                                     macros, registers, registers_count, 0, is_2_reg, operation))
+                {
+                    found_error = 1;
+                    continue;
+                }
             }
 
             word = get_word_and_rest_ptr(&ptr, " \t\n");
@@ -777,14 +778,16 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
     }
 
     do_on_each_data(&symbols, (void (*)(void*))print); /* delete */
-    for (line_number = 0; line_number < DC; line_number++)
-    {
-        print_first_10_bits_twos_complement(memory_arr[line_number]);
-    }
-    printf("\n");
+    printf("Code coding (IC):\n");
     for (line_number = 0; line_number < IC; line_number++)
     {
         print_first_10_bits_twos_complement(command_arr[line_number]);
+    }
+    printf("\n");
+    printf("Memory coding (DC):\n");
+    for (line_number = 0; line_number < DC; line_number++)
+    {
+        print_first_10_bits_twos_complement(memory_arr[line_number]);
     }
     printf("\n");
     printf("%d\n", found_error); /* delete */
