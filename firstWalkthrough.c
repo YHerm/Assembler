@@ -799,9 +799,11 @@ int walkthrough(FILE* file,  List* symbols, List* macros, int* IC, int* command_
         print_first_10_bits_twos_complement(memory_arr[line_number]);
     }
     printf("\n");
-    printf("%d\n", found_error); /* delete */
     clean_first_walkthrough_memory(symbols, command_arr, memory_arr); /* move to after second walkthrough */
     return GOOD;
     /* todo: update symbols addresses */
     /* todo: make success and fail consistent */
+    /* todo: make lists for gal */
+    /* todo: test all cases */
+    /* todo: clean */
 }
