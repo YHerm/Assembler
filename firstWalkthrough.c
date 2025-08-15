@@ -23,6 +23,9 @@
 #define E 1
 #define R 2
 
+#define MEMORY_SIZE 256
+#define MEMORY_START 100
+
 #define DST_FIRST_BIT 2
 #define SRC_FIRST_BIT 4
 #define OPERATION_FIRST_BIT 6
@@ -480,8 +483,6 @@ int walkthrough(FILE* file,  List* symbols, List* macros, int* IC, int* command_
         char* ptr = buffer;
         line_number++;
 
-        found_error = 0;
-
         double_commas = has_2_consecutive_commas(buffer);
         end_with_comma = is_ending_with_comma(buffer);
 
@@ -540,6 +541,8 @@ int walkthrough(FILE* file,  List* symbols, List* macros, int* IC, int* command_
 
             if (is_first_word_equal(word, ".data"))
             {
+                int parse_error = 0;
+
                 ptr = skip_spaces(ptr);
                 if (double_commas || end_with_comma || ptr[0] == ',')
                 {
@@ -556,12 +559,13 @@ int walkthrough(FILE* file,  List* symbols, List* macros, int* IC, int* command_
                     continue;
                 }
 
-                while (!found_error && word)
+                while (!parse_error && word)
                 {
                     int number;
                     if (!is_valid_number_parse(word, line_number, &number, MAX_DATA_VALUE))
                     {
                         found_error = 1;
+                        parse_error = 1;
                     }
                     else if (!resize_array(&memory_arr, DC, 1))
                     {
@@ -770,6 +774,20 @@ int walkthrough(FILE* file,  List* symbols, List* macros, int* IC, int* command_
         } /*todo add else that says no instruction in line */
     }
 
+
+    if (*DC + *IC + MEMORY_START > MEMORY_SIZE)
+    {
+        print_error("Memory overflow", line_number);
+        found_error = 1;
+    }
+
+
+    if (found_error)
+    {
+        clean_first_walkthrough_memory(symbols, command_arr, memory_arr);
+        return ASSEMBLE_ERROR;
+    }
+
     do_on_each_data(symbols, (void (*)(void*))print); /* delete */
     printf("Code coding (IC):\n");
     for (line_number = 0; line_number < *IC; line_number++)
@@ -785,9 +803,7 @@ int walkthrough(FILE* file,  List* symbols, List* macros, int* IC, int* command_
     printf("\n");
     printf("%d\n", found_error); /* delete */
     clean_first_walkthrough_memory(symbols, command_arr, memory_arr); /* move to after second walkthrough */
-    return ASSEMBLE_ERROR;
-    /* todo: real returns */
-    /* todo: make sure memory takes only 156 */
+    return GOOD;
     /* todo: update symbols addresses */
     /* todo: make success and fail consistent */
 }
