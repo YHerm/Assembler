@@ -794,6 +794,12 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
                 continue;
             }
         } /*todo add else that says no instruction in line */
+
+        else
+        {
+            print_error("Unknown instruction", line_number);
+            found_error = 1;
+        }
     }
 
     if (*DC + *IC + MEMORY_START > MEMORY_SIZE)
