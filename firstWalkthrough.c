@@ -718,6 +718,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
             }
 
             /* todo: add ARE */
+            command_code = 0;
             command_code += (dst_address_option << 2);
             command_code += (src_address_option << 4);
             command_code += (operation->opcode << 6);
