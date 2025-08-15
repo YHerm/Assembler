@@ -802,7 +802,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
         }
     }
 
-    if (*DC + *IC + MEMORY_START > MEMORY_SIZE)
+    if (*DC + *IC + MEMORY_START >= MEMORY_SIZE)
     {
         printf("Error: Memory overflow.\n");
         found_error = 1;
