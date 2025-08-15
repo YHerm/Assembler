@@ -6,7 +6,7 @@
 #include "listutil.h"
 #include "constants.h"
 #include "errorutil.h"
-#include "macroutil.h"
+#include "symbolutil.h"
 
 #define CODE 1
 #define EXTERN 2
@@ -42,25 +42,6 @@ typedef struct Operation
     int* dst_options;
 } Operation;
 
-typedef struct Symbol
-{
-    char* name;
-    int address;
-    int type;
-} Symbol;
-
-int resize_array(int** arr, int* length, int add)
-{
-    int* temp = realloc(*arr, (*length + add) * sizeof(int));
-    if (temp == NULL)
-    {
-        return 0;
-    }
-    *arr = temp;
-    (*length) += add;
-    return 1;
-}
-
 Operation* find_operation(Operation operations[], int operations_count, char* word)
 {
     int i;
@@ -74,99 +55,11 @@ Operation* find_operation(Operation operations[], int operations_count, char* wo
     return NULL;
 }
 
-/*
- * Returns the next argument in the line, split by commas.
- * It also trims whitespace around the argument.
- * Returns NULL when there are no more arguments left.
- */
-char* get_argument(char** ptr)
-{
-    char* arg = get_word_and_rest_ptr(ptr, ","); /* Extracts the next argument from the input by splitting at commas */
-    return arg ? trim_whitespace(arg) : NULL;
-}
-
-/*
- * Converts a string to a double. Sets *result to SUCCESS if it's a valid number, otherwise FAIL.
- * Returns the parsed number (or 0 if invalid).
- */
-int parse_number(const char* text, int* status)
-{
-    char* endptr; /* Pointer to the position in the string immediately following the parsed number */
-    int value; /* The numeric value converted from the argument string */
-
-    if (!text)
-    {
-        *status = 1;
-        return -1;
-    }
-
-    value = strtol(text, &endptr, DEFAULT_RADIX);
-    *status = (*text && *endptr == '\0') ? 0 : 1;
-    return value;
-}
-
-Symbol* find_symbol(List* symbols, char* word)
-{
-    Node* ptr = symbols->head;
-    while (ptr)
-    {
-        Symbol* symbol = ptr->data;
-        if (is_first_word_equal(symbol->name, word)) return symbol;
-        ptr = ptr->next;
-    }
-    return NULL;
-}
-
-int is_symbol_definition(const char* word)
-{
-    return word && word[strlen(word) - 1] == ':';
-}
-
-int is_valid_symbol(char* symbol_name, char* saved_words[], int saved_words_len, List* symbols, int line, List* macros)
-{
-    int count = 0;
-
-    if (strlen(symbol_name) > MAX_SYMBOL_LENGTH)
-    {
-        print_error("Symbol exceed length limit", line);
-        return 0;
-    }
-    if (!isalpha(symbol_name[0]))
-    {
-        print_error("Symbol must start with a letter", line);
-        return 0;
-    }
-    if (is_first_word_in(symbol_name, saved_words, saved_words_len))
-    {
-        print_error("Symbol is a reserved word", line);
-        return 0;
-    }
-    if (find_symbol(symbols, symbol_name))
-    {
-        print_error("Symbol already defined", line);
-        return 0;
-    }
-    if (find_macro(macros, symbol_name))
-    {
-        print_error("Symbol already defined as macro", line);
-        return 0;
-    }
-    while (symbol_name[count])
-    {
-        if (!isalnum(symbol_name[count]))
-        {
-            print_error("Symbol contains invalid character", line);
-            return 0;
-        }
-        count++;
-    }
-    return 1;
-}
 
 int is_valid_number_parse(char* word, int line_number, int* number, int max_value)
 {
     int status;
-    *number = parse_number(word, &status);
+    *number = parse_number(word, &status, DEFAULT_BASE);
     if (status)
     {
         print_error("Non-integer data", line_number);
@@ -180,11 +73,18 @@ int is_valid_number_parse(char* word, int line_number, int* number, int max_valu
     return 1;
 }
 
-void free_symbol(Symbol* symbol)
+int resize_array(int** arr, int* length, int add)
 {
-    free(symbol->name);
-    free(symbol);
+    int* temp = realloc(*arr, (*length + add) * sizeof(int));
+    if (temp == NULL)
+    {
+        return 0;
+    }
+    *arr = temp;
+    (*length) += add;
+    return 1;
 }
+
 
 void clean_first_walkthrough_memory(List* list, int* command_arr, int* memory_arr)
 {
@@ -202,10 +102,12 @@ void* memory_file_error(int** memory_arr, List* symbols, int** command_arr, int*
     return NULL;
 }
 
+
 void print(Symbol* symbol)
 {
     printf("%s, %d, %d\n", symbol->name, symbol->address, symbol->type);
-}
+} /* delete */
+
 
 int parse_mat_brackets(char** ptr, char** first_word, char** second_word, int line_number)
 {
@@ -281,6 +183,21 @@ int parse_mat_data(char** ptr, int size, int* memory_arr, int* DC, int line_numb
     return 1;
 }
 
+
+void print_first_10_bits_twos_complement(int value)
+{
+    unsigned int masked = value & 0x3FF;
+    int i;
+
+    for (i = 9; i >= 0; i--)
+    {
+        unsigned int bit = (masked >> i) & 1;
+        printf("%u", bit);
+    }
+    printf("\n");
+}
+
+
 int get_address_option(char* word, char* registers[], int registers_count)
 {
     if (word[0] == '#')
@@ -295,20 +212,6 @@ int get_address_option(char* word, char* registers[], int registers_count)
 int get_cell_num_by_address_option(int address_option)
 {
     return address_option == MAT ? 2 : 1;
-}
-
-
-void print_first_10_bits_twos_complement(int value)
-{
-    unsigned int masked = value & 0x3FF;
-    int i;
-
-    for (i = 9; i >= 0; i--)
-    {
-        unsigned int bit = (masked >> i) & 1;
-        printf("%u", bit);
-    }
-    printf("\n");
 }
 
 int handle_immediate(char* operand, int line_number, int* IC, int command_arr[], int* size)
@@ -359,8 +262,8 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
         return 0;
     }
 
-    rows = parse_number(first_word + 1, &status);
-    cols = parse_number(second_word + 1, &status);
+    rows = parse_number(first_word + 1, &status, DEFAULT_BASE);
+    cols = parse_number(second_word + 1, &status, DEFAULT_BASE);
     command_arr[*IC - *size + 1] = 0; /* todo: add find mat name and delete */
     command_arr[*IC - *size + 2] = A + (rows << SRC_REG_FIRST_BIT) + (cols << DST_REG_FIRST_BIT);
     *size -= 2;
@@ -370,7 +273,7 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
 int handle_register(char* operand, int* IC, int command_arr[], int* size, int is_src, int is_2_reg)
 {
     int number, status;
-    number = parse_number(operand + 1, &status);
+    number = parse_number(operand + 1, &status, DEFAULT_BASE);
     number <<= (is_src ? SRC_REG_FIRST_BIT : DST_REG_FIRST_BIT);
     if (is_src)
     {
@@ -723,14 +626,14 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                     continue;
                 }
 
-                rows = parse_number(first_word, &status);
+                rows = parse_number(first_word, &status, DEFAULT_BASE);
                 if (status)
                 {
                     print_error("Non-integer data in brackets", line_number);
                     continue;
                 }
 
-                cols = parse_number(second_word, &status);
+                cols = parse_number(second_word, &status, DEFAULT_BASE);
                 if (status)
                 {
                     print_error("Non-integer data in brackets", line_number);
@@ -876,7 +779,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
     do_on_each_data(&symbols, (void (*)(void*))print); /* delete */
     for (line_number = 0; line_number < DC; line_number++)
     {
-        printf("%d, ", memory_arr[line_number]);
+        print_first_10_bits_twos_complement(memory_arr[line_number]);
     }
     printf("\n");
     for (line_number = 0; line_number < IC; line_number++)
