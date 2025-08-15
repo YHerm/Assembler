@@ -19,6 +19,10 @@
 #define MAT 2
 #define REGISTER 3
 
+#define A 0
+#define E 1
+#define R 2
+
 
 #define OPERATIONS_COUNT 16
 
@@ -718,7 +722,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
             }
 
             /* todo: add ARE */
-            command_code = 0;
+            command_code = A;
             command_code += (dst_address_option << 2);
             command_code += (src_address_option << 4);
             command_code += (operation->opcode << 6);
@@ -735,7 +739,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                         continue;
                     }
 
-                    command_arr[IC - size + 1] = number << 2;
+                    command_arr[IC - size + 1] = A + (number << 2);
                     size--;
                 }
                 else if (src_address_option == DIRECT)
@@ -774,7 +778,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                     rows = parse_number(first_word+1, &status);
                     cols = parse_number(second_word+1, &status);
                     command_arr[IC - size + 1] = 0; /* todo: add find mat name and delete */
-                    command_arr[IC - size + 2] = (rows << 6) + (cols << 2);
+                    command_arr[IC - size + 2] = A + (rows << 6) + (cols << 2);
                     size -= 2;
                 }
                 else if (src_address_option == REGISTER)
@@ -782,7 +786,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                     int number, status;
                     number = parse_number(src+1, &status);
                     number <<= 6;
-                    command_arr[IC - size + 1] = number;
+                    command_arr[IC - size + 1] = A + number;
                     size--;
                 }
             }
@@ -798,7 +802,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                         continue;
                     }
 
-                    command_arr[IC - size + 1] = number << 2;
+                    command_arr[IC - size + 1] = A + number << 2;
                 }
                 else if (dst_address_option == DIRECT)
                 {
@@ -835,7 +839,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                     rows = parse_number(first_word+1, &status);
                     cols = parse_number(second_word+1, &status);
                     command_arr[IC - size + 1] = 0; /* todo: add find mat name and delete */
-                    command_arr[IC - size + 2] = (rows << 6) + (cols << 2);
+                    command_arr[IC - size + 2] = A + (rows << 6) + (cols << 2);
                 }
                 else if (dst_address_option == REGISTER)
                 {
@@ -846,7 +850,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                     {
                         command_arr[IC - size] += number;
                     }
-                    else command_arr[IC - size + 1] = number;
+                    else command_arr[IC - size + 1] = A + number;
                 }
             }
 
