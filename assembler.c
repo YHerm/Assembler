@@ -6,10 +6,17 @@
 #include "preAssembler.h"
 #include "firstWalkthrough.h"
 #include "macroutil.h"
+#include "listutil.h"
 
 int main(int argc, char* argv[])
 {
     int i, result;
+    char* saved_words[] = {
+        "mov", "cmp", "add", "sub", "not", "clr", "lea", "inc", "dec", "jmp", "bne", "red", "prn", "jsr",
+        "rts", "stop", "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "PSW", ".data", ".string", ".mat", ".entry", ".extern",
+        "data", "string", "mat", "entry", "extern"
+    };
+    int saved_words_count = sizeof(saved_words) / sizeof(saved_words[0]);
 
     if (argc < 2)
     {
@@ -41,7 +48,7 @@ int main(int argc, char* argv[])
         printf("Opened file: %s\n", fullFilename);
         free(fullFilename);
 
-        temp = pre_assemble(filePointer, filename, &result, &macros);
+        temp = pre_assemble(filePointer, filename, &result, &macros, saved_words, saved_words_count);
         fclose(filePointer);
         if (result == MEMORY_OR_FILE_ERROR) return 1;
         if (result == ASSEMBLE_ERROR) continue;
@@ -49,7 +56,7 @@ int main(int argc, char* argv[])
 
         rewind(filePointer);
 
-        result = walkthrough(filePointer, &symbols, &macros, &IC, command_arr, &DC, memory_arr);
+        result = walkthrough(filePointer, &symbols, &macros, &IC, command_arr, &DC, memory_arr, saved_words, saved_words_count);
 
         do_on_each_data(&macros, (void (*)(void*))free_macro);
         free_list(&macros);

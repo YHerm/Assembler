@@ -41,14 +41,8 @@ void error_clean(char* fullFilename, List* list, FILE* file)
 }
 
 
-FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros)
+FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char** saved_words, int saved_words_count)
 {
-    char* saved_words[] = {
-        "mov", "cmp", "add", "sub", "not", "clr", "lea", "inc", "dec", "jmp", "bne", "red", "prn", "jsr",
-        "rts", "stop", "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "PSW", ".data", ".string", ".mat", ".entry", ".extern",
-        "data", "string", "mat", "entry", "extern"
-    };
-    int saved_words_len = sizeof(saved_words) / sizeof(saved_words[0]);
     int found_error = 0;
     int is_reading_macro = 0;
     int line_number = 0;
@@ -100,7 +94,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros)
         {
             ptr = skip_word(ptr);
             ptr = skip_spaces(ptr);
-            if (is_first_word_in(ptr, saved_words, saved_words_len))
+            if (is_first_word_in(ptr, saved_words, saved_words_count))
             {
                 found_error = 1;
                 print_error("Macro name is illegal", line_number);

@@ -351,20 +351,14 @@ int process_operand(int address_option, char* operand, int line_number, int* IC,
     return result;
 }
 
-int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_arr, int* DC, int* memory_arr)
+int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_arr, int* DC, int* memory_arr, char** saved_words,
+                int saved_words_count)
 {
     char* data_words[] = {".data", ".string", ".mat"};
     int data_words_count = sizeof(data_words) / sizeof(data_words[0]);
 
     char* registers[] = {"r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7"};
     int registers_count = sizeof(registers) / sizeof(registers[0]);
-
-    char* saved_words[] = {
-        "mov", "cmp", "add", "sub", "not", "clr", "lea", "inc", "dec", "jmp", "bne", "red", "prn", "jsr",
-        "rts", "stop", "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "PSW", ".data", ".string", ".mat", ".entry", ".extern",
-        "data", "string", "mat", "entry", "extern"
-    };
-    int saved_words_count = sizeof(saved_words) / sizeof(saved_words[0]);
 
     int line_number = 0;
     char buffer[MAX_LINE_LENGTH] = {0};

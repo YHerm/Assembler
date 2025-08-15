@@ -5,5 +5,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-int walkthrough(FILE* file,  List* symbols, List* macros, int* IC, int* command_arr, int* DC, int* memory_arr);
+int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_arr, int* DC, int* memory_arr, char** saved_words,
+                int saved_words_count);
 #endif
