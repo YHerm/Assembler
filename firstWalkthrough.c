@@ -23,6 +23,12 @@
 #define E 1
 #define R 2
 
+#define DST_FIRST_BIT 2
+#define SRC_FIRST_BIT 4
+#define OPERATION_FIRST_BIT 6
+#define DST_REG_FIRST_BIT 2
+#define SRC_REG_FIRST_BIT 6
+#define NUM_FIRST_BIT 2
 
 #define OPERATIONS_COUNT 16
 
@@ -292,15 +298,134 @@ int get_cell_num_by_address_option(int address_option)
 }
 
 
-void print_first_10_bits_twos_complement(int value) {
+void print_first_10_bits_twos_complement(int value)
+{
     unsigned int masked = value & 0x3FF;
     int i;
 
-    for (i = 9; i >= 0; i--) {
+    for (i = 9; i >= 0; i--)
+    {
         unsigned int bit = (masked >> i) & 1;
         printf("%u", bit);
     }
     printf("\n");
+}
+
+int handle_immediate(char* operand, int line_number, int* IC, int command_arr[], int* size)
+{
+    int number;
+    if (!is_valid_number_parse(operand + 1, line_number, &number, MAX_CODE_VALUE))
+    {
+        return 0;
+    }
+
+    command_arr[*IC - *size + 1] = A + (number << NUM_FIRST_BIT);
+    (*size)--;
+    return 1;
+}
+
+int handle_direct(char* operand, int line_number, int* IC, int command_arr[], int* size, char** saved_words,
+                  int saved_words_count,
+                  List* macros)
+{
+    List empty = {NULL, NULL};
+    if (!is_valid_symbol(operand, saved_words, saved_words_count, &empty, line_number, macros))
+    {
+        return 0;
+    }
+
+    command_arr[*IC - *size + 1] = 0;
+    (*size)--;
+    return 1;
+    /* todo: code address */
+}
+
+int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* size, char** registers, int registers_count)
+{
+    char* first_word;
+    char* second_word;
+    int status, rows, cols;
+
+    operand = strchr(operand, '[');
+    if (!parse_mat_brackets(&operand, &first_word, &second_word, line_number))
+    {
+        return 0;
+    }
+
+    if (!is_first_word_in(first_word, registers, registers_count) || !is_first_word_in(
+        second_word, registers, registers_count))
+    {
+        print_error("Not registers in brackets", line_number);
+        return 0;
+    }
+
+    rows = parse_number(first_word + 1, &status);
+    cols = parse_number(second_word + 1, &status);
+    command_arr[*IC - *size + 1] = 0; /* todo: add find mat name and delete */
+    command_arr[*IC - *size + 2] = A + (rows << SRC_REG_FIRST_BIT) + (cols << DST_REG_FIRST_BIT);
+    *size -= 2;
+    return 1;
+}
+
+int handle_register(char* operand, int* IC, int command_arr[], int* size, int is_src, int is_2_reg)
+{
+    int number, status;
+    number = parse_number(operand + 1, &status);
+    number <<= (is_src ? SRC_REG_FIRST_BIT : DST_REG_FIRST_BIT);
+    if (is_src)
+    {
+        command_arr[*IC - *size] = A + number;
+    }
+    else if (is_2_reg)
+    {
+        command_arr[*IC - *size] += number;
+    }
+    else command_arr[*IC - *size + 1] = A + number;
+    (*size)--;
+    return 1;
+}
+
+int is_valid_address_option(int address_option, int is_src, Operation* operation)
+{
+    int i;
+    int count = is_src ? operation->src_count : operation->dst_count;
+    int* options = is_src ? operation->src_options : operation->dst_options;
+    for (i = 0; i < count; i++)
+    {
+        if (address_option == options[i])
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int process_operand(int address_option, char* operand, int line_number, int* IC, int command_arr[], int* size,
+                    char** saved_words,
+                    int saved_words_count,
+                    List* macros, char** registers, int registers_count, int is_src, int is_2_reg, Operation* operation)
+{
+    int result;
+
+    if (!is_valid_address_option(address_option, is_src, operation))
+    {
+        print_error("Invalid address option", line_number);
+        return 0;
+    }
+
+    switch (address_option)
+    {
+    case IMMEDIATE: result = handle_immediate(operand, line_number, IC, command_arr, size);
+        break;
+    case DIRECT: result = handle_direct(operand, line_number, IC, command_arr, size, saved_words, saved_words_count, macros);
+        break;
+    case MAT: result = handle_mat(operand, line_number, IC, command_arr, size, registers, registers_count);
+        break;
+    case REGISTER: result = handle_register(operand, IC, command_arr, size, is_src, is_2_reg);
+        break;
+    default: result = 0;
+    }
+    return result;
 }
 
 FILE* walkthrough(FILE* file, int* result, List* macros)
@@ -714,144 +839,28 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                 size--;
             }
 
-            /* todo make sure src_address_option, dst_address_option are in the options array */
-
             if (!resize_array(&command_arr, &IC, size))
             {
                 return memory_file_error(&memory_arr, &symbols, &command_arr, result);
             }
 
-            /* todo: add ARE */
             command_code = A;
-            command_code += (dst_address_option << 2);
-            command_code += (src_address_option << 4);
-            command_code += (operation->opcode << 6);
+            command_code += (dst_address_option << DST_FIRST_BIT);
+            command_code += (src_address_option << SRC_FIRST_BIT);
+            command_code += (operation->opcode << OPERATION_FIRST_BIT);
             command_arr[IC - size] = command_code;
 
-            if (operation->src_count != 0)
+            if (!process_operand(src_address_option, src, line_number, &IC, command_arr, &size, saved_words, saved_words_count,
+                                 macros, registers, registers_count, 1, is_2_reg, operation))
             {
-                if (src_address_option == IMMEDIATE)
-                {
-                    int number;
-                    if (!is_valid_number_parse(src+1, line_number, &number, MAX_CODE_VALUE))
-                    {
-                        found_error = 1;
-                        continue;
-                    }
-
-                    command_arr[IC - size + 1] = A + (number << 2);
-                    size--;
-                }
-                else if (src_address_option == DIRECT)
-                {
-                    List empty = {NULL, NULL};
-                    if (!is_valid_symbol(src, saved_words, saved_words_count, &empty, line_number, macros))
-                    {
-                        found_error = 1;
-                        continue;
-                    }
-
-                    command_arr[IC - size + 1] = 0;
-                    size--;
-                    /* todo: code address */
-                }
-                else if (src_address_option == MAT)
-                {
-                    char* first_word;
-                    char* second_word;
-                    int status, rows, cols;
-
-                    src = strchr(src, '[');
-                    if (!parse_mat_brackets(&src, &first_word, &second_word, line_number))
-                    {
-                        found_error = 1;
-                        continue;
-                    }
-
-                    if (!is_first_word_in(first_word, registers, registers_count) || !is_first_word_in(
-                        second_word, registers, registers_count))
-                    {
-                        print_error("Not registers in brackets", line_number);
-                        continue;
-                    }
-
-                    rows = parse_number(first_word+1, &status);
-                    cols = parse_number(second_word+1, &status);
-                    command_arr[IC - size + 1] = 0; /* todo: add find mat name and delete */
-                    command_arr[IC - size + 2] = A + (rows << 6) + (cols << 2);
-                    size -= 2;
-                }
-                else if (src_address_option == REGISTER)
-                {
-                    int number, status;
-                    number = parse_number(src+1, &status);
-                    number <<= 6;
-                    command_arr[IC - size + 1] = A + number;
-                    size--;
-                }
+                found_error = 1;
+                continue;
             }
-
-            if (operation->dst_count != 0)
+            if (!process_operand(dst_address_option, dst, line_number, &IC, command_arr, &size, saved_words, saved_words_count,
+                                 macros, registers, registers_count, 0, is_2_reg, operation))
             {
-                if (dst_address_option == IMMEDIATE)
-                {
-                    int number;
-                    if (!is_valid_number_parse(dst+1, line_number, &number, MAX_CODE_VALUE))
-                    {
-                        found_error = 1;
-                        continue;
-                    }
-
-                    command_arr[IC - size + 1] = A + number << 2;
-                }
-                else if (dst_address_option == DIRECT)
-                {
-                    List empty = {NULL, NULL};
-                    if (!is_valid_symbol(dst, saved_words, saved_words_count, &empty, line_number, macros))
-                    {
-                        found_error = 1;
-                        continue;
-                    }
-
-                    command_arr[IC - size + 1] = 0;
-                    /* todo: code address */
-                }
-                else if (dst_address_option == MAT)
-                {
-                    char* first_word;
-                    char* second_word;
-                    int status, rows, cols;
-
-                    dst = strchr(dst, '[');
-                    if (!parse_mat_brackets(&dst, &first_word, &second_word, line_number))
-                    {
-                        found_error = 1;
-                        continue;
-                    }
-
-                    if (!is_first_word_in(first_word, registers, registers_count) || !is_first_word_in(
-                        second_word, registers, registers_count))
-                    {
-                        print_error("Not registers in brackets", line_number);
-                        continue;
-                    }
-
-                    rows = parse_number(first_word+1, &status);
-                    cols = parse_number(second_word+1, &status);
-                    command_arr[IC - size + 1] = 0; /* todo: add find mat name and delete */
-                    command_arr[IC - size + 2] = A + (rows << 6) + (cols << 2);
-                }
-                else if (dst_address_option == REGISTER)
-                {
-                    int number, status;
-                    number = parse_number(dst+1, &status);
-                    number <<= 2;
-                    if (is_2_reg)
-                    {
-                        command_arr[IC - size] += number;
-                    }
-                    else command_arr[IC - size + 1] = A + number;
-                }
+                found_error = 1;
+                continue;
             }
 
             word = get_word_and_rest_ptr(&ptr, " \t\n");
