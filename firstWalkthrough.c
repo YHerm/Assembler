@@ -110,6 +110,28 @@ void print(Symbol* symbol)
     printf("%s, %d, %d\n", symbol->name, symbol->address, symbol->type);
 } /* delete */
 
+void add_to_address(Symbol* symbol, int start_address, int icf)
+{
+    if (symbol->type == DATA)
+    {
+        symbol->address += icf + start_address;
+    }
+    else if (symbol->type == CODE)
+    {
+        symbol->address += start_address;
+    }
+}
+
+void fix_addresses(List* symbols, int start_address, int icf)
+{
+    Node* ptr = symbols->head;
+    while (ptr)
+    {
+        add_to_address(ptr->data, start_address, icf);
+        ptr = ptr->next;
+    }
+}
+
 
 int parse_mat_brackets(char** ptr, char** first_word, char** second_word, int line_number)
 {
@@ -329,7 +351,7 @@ int process_operand(int address_option, char* operand, int line_number, int* IC,
     return result;
 }
 
-int walkthrough(FILE* file,  List* symbols, List* macros, int* IC, int* command_arr, int* DC, int* memory_arr)
+int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_arr, int* DC, int* memory_arr)
 {
     char* data_words[] = {".data", ".string", ".mat"};
     int data_words_count = sizeof(data_words) / sizeof(data_words[0]);
@@ -786,6 +808,8 @@ int walkthrough(FILE* file,  List* symbols, List* macros, int* IC, int* command_
         return ASSEMBLE_ERROR;
     }
 
+    fix_addresses(symbols, MEMORY_START_ADDRESS, *IC);
+
     do_on_each_data(symbols, (void (*)(void*))print); /* delete */
     printf("Code coding (IC): %d\n", *IC);
     for (line_number = 0; line_number < *IC; line_number++)
@@ -799,9 +823,9 @@ int walkthrough(FILE* file,  List* symbols, List* macros, int* IC, int* command_
         print_first_10_bits_twos_complement(memory_arr[line_number]);
     }
     printf("\n");
+
     clean_first_walkthrough_memory(symbols, command_arr, memory_arr); /* move to after second walkthrough */
     return GOOD;
-    /* todo: update symbols addresses */
     /* todo: make success and fail consistent */
     /* todo: make lists for gal */
     /* todo: test all cases */
