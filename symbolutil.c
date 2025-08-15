@@ -72,3 +72,8 @@ void free_symbol(Symbol* symbol)
     free(symbol->name);
     free(symbol);
 }
+
+void free_symbol_reminder(SymbolReminder* symbol_reminder) {
+	free(symbol_reminder->name);
+    free(symbol_reminder);
+}

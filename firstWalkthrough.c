@@ -243,28 +243,53 @@ int handle_immediate(char* operand, int line_number, int* IC, int command_arr[],
     int number;
     if (!is_valid_number_parse(operand + 1, line_number, &number, MAX_CODE_VALUE))
     {
-        return 0;
+        return ASSEMBLE_ERROR;
     }
 
     command_arr[*IC - *L + 1] = A + (number << NUM_FIRST_BIT);
     (*L)--;
-    return 1;
+    return GOOD;
 }
 
 int handle_direct(char* operand, int line_number, int* IC, int command_arr[], int* L, char** saved_words,
-                  int saved_words_count,
-                  List* macros)
+                  int saved_words_count, List* macros, List* symbol_reminders)
 {
     List empty = {NULL, NULL};
+    SymbolReminder* symbol_reminder;
+    char* symbol_name;
+
     if (!is_valid_symbol(operand, saved_words, saved_words_count, &empty, line_number, macros))
     {
-        return 0;
+        return ASSEMBLE_ERROR;
     }
 
-    command_arr[*IC - *L + 1] = 0;
+    symbol_reminder = malloc(sizeof(SymbolReminder));
+    if (!symbol_reminder)
+    {
+        return MEMORY_OR_FILE_ERROR;
+    }
+
+    symbol_name = malloc(strlen(operand) + 1);
+    if (!symbol_name)
+    {
+        free(symbol_reminder);
+        return MEMORY_OR_FILE_ERROR;
+    }
+    strncpy(symbol_name, operand, strlen(operand));
+    symbol_name[strlen(operand)] = '\0';
+
+    symbol_reminder->name = symbol_name;
+    symbol_reminder->index = *IC - *L + 1;
+
+    if (!insert_node(symbol_reminders, symbol_reminder))
+    {
+        free_symbol_reminder(symbol_reminder);
+        return MEMORY_OR_FILE_ERROR;
+    }
+
+    command_arr[symbol_reminder->index] = 0;
     (*L)--;
-    return 1;
-    /* todo: code address */
+    return GOOD;
 }
 
 int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* L, char** registers, int registers_count)
@@ -276,14 +301,14 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
     operand = strchr(operand, '[');
     if (!parse_mat_brackets(&operand, &first_word, &second_word, line_number))
     {
-        return 0;
+        return ASSEMBLE_ERROR;
     }
 
     if (!is_first_word_in(first_word, registers, registers_count) || !is_first_word_in(
         second_word, registers, registers_count))
     {
         print_error("Not registers in brackets", line_number);
-        return 0;
+        return ASSEMBLE_ERROR;
     }
 
     rows = parse_number(first_word + 1, &status, DEFAULT_BASE);
@@ -291,7 +316,7 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
     command_arr[*IC - *L + 1] = 0; /* todo: add find mat name and delete */
     command_arr[*IC - *L + 2] = A + (rows << SRC_REG_FIRST_BIT) + (cols << DST_REG_FIRST_BIT);
     (*L) -= 2;
-    return 1;
+    return GOOD;
 }
 
 int handle_register(char* operand, int* IC, int command_arr[], int* L, int is_src, int is_2_reg)
@@ -305,7 +330,7 @@ int handle_register(char* operand, int* IC, int command_arr[], int* L, int is_sr
     }
     else command_arr[*IC - *L + 1] = A + number;
     (*L)--;
-    return 1;
+    return GOOD;
 }
 
 int is_valid_address_option(int address_option, int is_src, Operation* operation)
@@ -326,23 +351,25 @@ int is_valid_address_option(int address_option, int is_src, Operation* operation
 int process_operand(int address_option, char* operand, int line_number, int* IC, int command_arr[], int* L,
                     char** saved_words,
                     int saved_words_count,
-                    List* macros, char** registers, int registers_count, int is_src, int is_2_reg, Operation* operation)
+                    List* macros, char** registers, int registers_count, int is_src, int is_2_reg, Operation* operation, List*
+                    symbol_reminders)
 {
     int result;
 
     if (!is_valid_address_option(address_option, is_src, operation))
     {
         print_error("Invalid address option", line_number);
-        return 0;
+        return ASSEMBLE_ERROR;
     }
 
     switch (address_option)
     {
     case IMMEDIATE: result = handle_immediate(operand, line_number, IC, command_arr, L);
         break;
-    case DIRECT: result = handle_direct(operand, line_number, IC, command_arr, L, saved_words, saved_words_count, macros);
+    case DIRECT: result = handle_direct(operand, line_number, IC, command_arr, L, saved_words, saved_words_count, macros,
+                                        symbol_reminders);
         break;
-    case MAT: result = handle_mat(operand, line_number, IC, command_arr, L, registers, registers_count);
+    case MAT: result = handle_mat(operand, line_number, IC, command_arr, L, registers, registers_count, symbol_reminders);
         break;
     case REGISTER: result = handle_register(operand, IC, command_arr, L, is_src, is_2_reg);
         break;
@@ -352,7 +379,7 @@ int process_operand(int address_option, char* operand, int line_number, int* IC,
 }
 
 int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_arr, int* DC, int* memory_arr, char** saved_words,
-                int saved_words_count)
+                int saved_words_count, List* symbol_reminders)
 {
     char* data_words[] = {".data", ".string", ".mat"};
     int data_words_count = sizeof(data_words) / sizeof(data_words[0]);
@@ -763,8 +790,14 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
 
             if (operation->src_count != 0)
             {
-                if (!process_operand(src_address_option, src, line_number, IC, command_arr, &L, saved_words, saved_words_count,
-                                     macros, registers, registers_count, 1, is_2_reg, operation))
+                int status = process_operand(src_address_option, src, line_number, IC, command_arr, &L, saved_words,
+                                             saved_words_count,
+                                             macros, registers, registers_count, 1, is_2_reg, operation, symbol_reminders);
+                if (status == MEMORY_OR_FILE_ERROR)
+                {
+                    return memory_file_error(&memory_arr, symbols, &command_arr); /* TODO ADD symbol reminders */
+                }
+                if (status == ASSEMBLE_ERROR)
                 {
                     found_error = 1;
                     continue;
@@ -772,8 +805,14 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
             }
             if (operation->dst_count != 0)
             {
-                if (!process_operand(dst_address_option, dst, line_number, IC, command_arr, &L, saved_words, saved_words_count,
-                                     macros, registers, registers_count, 0, is_2_reg, operation))
+                int status = process_operand(dst_address_option, dst, line_number, IC, command_arr, &L, saved_words,
+                                             saved_words_count,
+                                             macros, registers, registers_count, 0, is_2_reg, operation, symbol_reminders);
+                if (status == MEMORY_OR_FILE_ERROR)
+                {
+                    return memory_file_error(&memory_arr, symbols, &command_arr); /* TODO ADD symbol reminders */
+                }
+                if (status == ASSEMBLE_ERROR)
                 {
                     found_error = 1;
                     continue;
@@ -787,7 +826,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
                 print_error("Extraneous text after end of line", line_number);
                 continue;
             }
-        } /*todo add else that says no instruction in line */
+        }
 
         else
         {

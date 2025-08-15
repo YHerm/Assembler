@@ -30,6 +30,7 @@ int main(int argc, char* argv[])
         FILE* temp;
         List macros = {NULL, NULL};
         List symbols = {NULL, NULL};
+        List symbol_reminders = {NULL, NULL};
         int IC = 0, DC = 0;
         int* command_arr = NULL;
         int* memory_arr = NULL;
@@ -56,7 +57,8 @@ int main(int argc, char* argv[])
 
         rewind(filePointer);
 
-        result = walkthrough(filePointer, &symbols, &macros, &IC, command_arr, &DC, memory_arr, saved_words, saved_words_count);
+        result = walkthrough(filePointer, &symbols, &macros, &IC, command_arr, &DC, memory_arr, saved_words, saved_words_count,
+         &symbol_reminders);
 
         do_on_each_data(&macros, (void (*)(void*))free_macro);
         free_list(&macros);
