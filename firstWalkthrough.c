@@ -214,7 +214,7 @@ int get_cell_num_by_address_option(int address_option)
     return address_option == MAT ? 2 : 1;
 }
 
-int handle_immediate(char* operand, int line_number, int* IC, int command_arr[], int* size)
+int handle_immediate(char* operand, int line_number, int* IC, int command_arr[], int* L)
 {
     int number;
     if (!is_valid_number_parse(operand + 1, line_number, &number, MAX_CODE_VALUE))
@@ -222,12 +222,12 @@ int handle_immediate(char* operand, int line_number, int* IC, int command_arr[],
         return 0;
     }
 
-    command_arr[*IC - *size + 1] = A + (number << NUM_FIRST_BIT);
-    (*size)--;
+    command_arr[*IC - *L + 1] = A + (number << NUM_FIRST_BIT);
+    (*L)--;
     return 1;
 }
 
-int handle_direct(char* operand, int line_number, int* IC, int command_arr[], int* size, char** saved_words,
+int handle_direct(char* operand, int line_number, int* IC, int command_arr[], int* L, char** saved_words,
                   int saved_words_count,
                   List* macros)
 {
@@ -237,13 +237,13 @@ int handle_direct(char* operand, int line_number, int* IC, int command_arr[], in
         return 0;
     }
 
-    command_arr[*IC - *size + 1] = 0;
-    (*size)--;
+    command_arr[*IC - *L + 1] = 0;
+    (*L)--;
     return 1;
     /* todo: code address */
 }
 
-int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* size, char** registers, int registers_count)
+int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* L, char** registers, int registers_count)
 {
     char* first_word;
     char* second_word;
@@ -264,27 +264,27 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
 
     rows = parse_number(first_word + 1, &status, DEFAULT_BASE);
     cols = parse_number(second_word + 1, &status, DEFAULT_BASE);
-    command_arr[*IC - *size + 1] = 0; /* todo: add find mat name and delete */
-    command_arr[*IC - *size + 2] = A + (rows << SRC_REG_FIRST_BIT) + (cols << DST_REG_FIRST_BIT);
-    *size -= 2;
+    command_arr[*IC - *L + 1] = 0; /* todo: add find mat name and delete */
+    command_arr[*IC - *L + 2] = A + (rows << SRC_REG_FIRST_BIT) + (cols << DST_REG_FIRST_BIT);
+    *L -= 2;
     return 1;
 }
 
-int handle_register(char* operand, int* IC, int command_arr[], int* size, int is_src, int is_2_reg)
+int handle_register(char* operand, int* IC, int command_arr[], int* L, int is_src, int is_2_reg)
 {
     int number, status;
     number = parse_number(operand + 1, &status, DEFAULT_BASE);
     number <<= (is_src ? SRC_REG_FIRST_BIT : DST_REG_FIRST_BIT);
     if (is_src)
     {
-        command_arr[*IC - *size] = A + number;
+        command_arr[*IC - *L] = A + number;
     }
     else if (is_2_reg)
     {
-        command_arr[*IC - *size] += number;
+        command_arr[*IC - *L] += number;
     }
-    else command_arr[*IC - *size + 1] = A + number;
-    (*size)--;
+    else command_arr[*IC - *L + 1] = A + number;
+    (*L)--;
     return 1;
 }
 
@@ -303,7 +303,7 @@ int is_valid_address_option(int address_option, int is_src, Operation* operation
     return 0;
 }
 
-int process_operand(int address_option, char* operand, int line_number, int* IC, int command_arr[], int* size,
+int process_operand(int address_option, char* operand, int line_number, int* IC, int command_arr[], int* L,
                     char** saved_words,
                     int saved_words_count,
                     List* macros, char** registers, int registers_count, int is_src, int is_2_reg, Operation* operation)
@@ -318,13 +318,13 @@ int process_operand(int address_option, char* operand, int line_number, int* IC,
 
     switch (address_option)
     {
-    case IMMEDIATE: result = handle_immediate(operand, line_number, IC, command_arr, size);
+    case IMMEDIATE: result = handle_immediate(operand, line_number, IC, command_arr, L);
         break;
-    case DIRECT: result = handle_direct(operand, line_number, IC, command_arr, size, saved_words, saved_words_count, macros);
+    case DIRECT: result = handle_direct(operand, line_number, IC, command_arr, L, saved_words, saved_words_count, macros);
         break;
-    case MAT: result = handle_mat(operand, line_number, IC, command_arr, size, registers, registers_count);
+    case MAT: result = handle_mat(operand, line_number, IC, command_arr, L, registers, registers_count);
         break;
-    case REGISTER: result = handle_register(operand, IC, command_arr, size, is_src, is_2_reg);
+    case REGISTER: result = handle_register(operand, IC, command_arr, L, is_src, is_2_reg);
         break;
     default: result = 0;
     }
@@ -702,7 +702,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
             int dst_address_option = 0;
             char* src = NULL;
             char* dst = NULL;
-            int size = 0;
+            int L = 0;
             int is_2_reg = 0;
             int command_code = 0;
 
@@ -720,29 +720,29 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                 continue;
             }
 
-            size++; /* cell for instruction coding */
+            L++; /* cell for instruction coding */
 
             if (operation->src_count != 0)
             {
                 src = get_argument(&ptr);
                 src_address_option = get_address_option(src, registers, registers_count);
-                size += get_cell_num_by_address_option(src_address_option);
+                L += get_cell_num_by_address_option(src_address_option);
             }
 
             if (operation->dst_count != 0)
             {
                 dst = get_argument(&ptr);
                 dst_address_option = get_address_option(dst, registers, registers_count);
-                size += get_cell_num_by_address_option(dst_address_option);
+                L += get_cell_num_by_address_option(dst_address_option);
             }
 
             if (dst_address_option == src_address_option && src_address_option == REGISTER)
             {
                 is_2_reg = 1;
-                size--;
+                L--;
             }
 
-            if (!resize_array(&command_arr, &IC, size))
+            if (!resize_array(&command_arr, &IC, L))
             {
                 return memory_file_error(&memory_arr, &symbols, &command_arr, result);
             }
@@ -751,15 +751,15 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
             command_code += (dst_address_option << DST_FIRST_BIT);
             command_code += (src_address_option << SRC_FIRST_BIT);
             command_code += (operation->opcode << OPERATION_FIRST_BIT);
-            command_arr[IC - size] = command_code;
+            command_arr[IC - L] = command_code;
 
-            if (!process_operand(src_address_option, src, line_number, &IC, command_arr, &size, saved_words, saved_words_count,
+            if (!process_operand(src_address_option, src, line_number, &IC, command_arr, &L, saved_words, saved_words_count,
                                  macros, registers, registers_count, 1, is_2_reg, operation))
             {
                 found_error = 1;
                 continue;
             }
-            if (!process_operand(dst_address_option, dst, line_number, &IC, command_arr, &size, saved_words, saved_words_count,
+            if (!process_operand(dst_address_option, dst, line_number, &IC, command_arr, &L, saved_words, saved_words_count,
                                  macros, registers, registers_count, 0, is_2_reg, operation))
             {
                 found_error = 1;
@@ -773,7 +773,7 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
                 print_error("Extraneous text after end of line", line_number);
                 continue;
             }
-        }
+        } /*todo add else that says no instruction in line */
     }
 
     do_on_each_data(&symbols, (void (*)(void*))print); /* delete */
@@ -791,4 +791,8 @@ FILE* walkthrough(FILE* file, int* result, List* macros)
     *result = ASSEMBLE_ERROR; /* make it good */
     clean_first_walkthrough_memory(&symbols, command_arr, memory_arr); /* move to after second walkthrough */
     return NULL;
+    /* todo: real returns */
+    /* todo: make sure memory takes only 156 */
+    /* todo: update symbols addresses */
+    /* todo: make success and fail consistent */
 }
