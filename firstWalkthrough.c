@@ -774,13 +774,11 @@ int walkthrough(FILE* file,  List* symbols, List* macros, int* IC, int* command_
         } /*todo add else that says no instruction in line */
     }
 
-
     if (*DC + *IC + MEMORY_START > MEMORY_SIZE)
     {
-        print_error("Memory overflow", line_number);
+        printf("Error: Memory overflow.\n");
         found_error = 1;
     }
-
 
     if (found_error)
     {
@@ -789,13 +787,13 @@ int walkthrough(FILE* file,  List* symbols, List* macros, int* IC, int* command_
     }
 
     do_on_each_data(symbols, (void (*)(void*))print); /* delete */
-    printf("Code coding (IC):\n");
+    printf("Code coding (IC): %d\n", *IC);
     for (line_number = 0; line_number < *IC; line_number++)
     {
         print_first_10_bits_twos_complement(command_arr[line_number]);
     }
     printf("\n");
-    printf("Memory coding (DC):\n");
+    printf("Memory coding (DC): %d\n", *DC);
     for (line_number = 0; line_number < *DC; line_number++)
     {
         print_first_10_bits_twos_complement(memory_arr[line_number]);
