@@ -7,11 +7,9 @@
 #include "firstWalkthrough.h"
 #include "macroutil.h"
 
-int main(int argc, char *argv[]) {
+int main(int argc, char* argv[])
+{
     int i, result;
-    FILE* filePointer;
-    FILE* temp;
-    List macros = {NULL, NULL};
 
     if (argc < 2)
     {
@@ -21,6 +19,13 @@ int main(int argc, char *argv[]) {
 
     for (i = 1; i < argc; i++)
     {
+        FILE* filePointer;
+        FILE* temp;
+        List macros = {NULL, NULL};
+        List symbols = {NULL, NULL};
+        int IC = 0, DC = 0;
+        int* command_arr = NULL;
+        int* memory_arr = NULL;
         char* filename = argv[i];
         char* fullFilename = add_extension(filename, "as");
         if (fullFilename == NULL) return 1;
@@ -44,14 +49,16 @@ int main(int argc, char *argv[]) {
 
         rewind(filePointer);
 
-        temp = walkthrough(filePointer, &result, &macros);
-        fclose(filePointer);
+        result = walkthrough(filePointer, &symbols, &macros, &IC, command_arr, &DC, memory_arr);
+
         do_on_each_data(&macros, (void (*)(void*))free_macro);
         free_list(&macros);
 
+        if (result != GOOD) fclose(filePointer);
         if (result == MEMORY_OR_FILE_ERROR) return 1;
         if (result == ASSEMBLE_ERROR) continue;
-        filePointer = temp;
+
+        rewind(filePointer);
 
         fclose(filePointer);
     }
