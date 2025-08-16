@@ -8,10 +8,6 @@
 #include "errorutil.h"
 #include "symbolutil.h"
 
-#define CODE 1
-#define EXTERN 2
-#define DATA 3
-
 #define EXTERN_ADDRESS 0
 
 #define IMMEDIATE 0
