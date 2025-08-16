@@ -292,12 +292,14 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
 
     if (!parse_mat_brackets(&operand, &first_word, &second_word, line_number))
     {
+        free(symbol_name);
         return ASSEMBLE_ERROR;
     }
 
     if (!is_first_word_in(first_word, registers, registers_count) || !is_first_word_in(
         second_word, registers, registers_count))
     {
+        free(symbol_name);
         print_error("Not registers in brackets", line_number);
         return ASSEMBLE_ERROR;
     }
