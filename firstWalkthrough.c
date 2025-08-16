@@ -292,11 +292,14 @@ int handle_direct(char* operand, int line_number, int* IC, int command_arr[], in
     return GOOD;
 }
 
-int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* L, char** registers, int registers_count)
+int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* L, char** registers, int registers_count, List* symbol_reminders)
 {
     char* first_word;
     char* second_word;
     int status, rows, cols;
+    SymbolReminder* symbol_reminder;
+    char* symbol_name;
+    char* temp = operand;
 
     operand = strchr(operand, '[');
     if (!parse_mat_brackets(&operand, &first_word, &second_word, line_number))
@@ -316,6 +319,31 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
     command_arr[*IC - *L + 1] = 0; /* todo: add find mat name and delete */
     command_arr[*IC - *L + 2] = A + (rows << SRC_REG_FIRST_BIT) + (cols << DST_REG_FIRST_BIT);
     (*L) -= 2;
+
+    symbol_reminder = malloc(sizeof(SymbolReminder));
+    if (!symbol_reminder)
+    {
+        return MEMORY_OR_FILE_ERROR;
+    }
+
+    symbol_name = malloc(temp - operand + 1);
+    if (!symbol_name)
+    {
+        free(symbol_reminder);
+        return MEMORY_OR_FILE_ERROR;
+    }
+    strncpy(symbol_name, temp, temp - operand);
+    symbol_name[temp - operand] = '\0';
+
+    symbol_reminder->name = symbol_name;
+    symbol_reminder->index = *IC - *L + 1;
+
+    if (!insert_node(symbol_reminders, symbol_reminder))
+    {
+        free_symbol_reminder(symbol_reminder);
+        return MEMORY_OR_FILE_ERROR;
+    }
+
     return GOOD;
 }
 
