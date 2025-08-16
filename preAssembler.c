@@ -85,7 +85,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             }
             else
             {
-                fputs(current_macro->buffer, pre_assemble_file);
+                fputs(current_macro->content, pre_assemble_file);
             }
         }
         else if (is_first_word_equal(ptr, "mcro"))
@@ -130,8 +130,8 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                     strncpy(new_macro->name, word_begin, name_len);
                     new_macro->name[name_len] = '\0';
 
-                    new_macro->buffer = malloc(1);
-                    if (!new_macro->buffer)
+                    new_macro->content = malloc(1);
+                    if (!new_macro->content)
                     {
                         printf("Memory allocation failed for name\n");
                         free(new_macro->name);
@@ -140,7 +140,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                         *result = MEMORY_OR_FILE_ERROR;
                         return NULL;
                     }
-                    new_macro->buffer[0] = '\0';
+                    new_macro->content[0] = '\0';
 
                     current_macro = new_macro;
                     is_reading_macro = 1;
@@ -169,9 +169,9 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
         }
         else if (is_reading_macro && !found_error)
         {
-            old_len = strlen(current_macro->buffer);
+            old_len = strlen(current_macro->content);
             line_len = strlen(buffer);
-            temp = realloc(current_macro->buffer, old_len + line_len + 1); /* +1 for '\n' or '\0' */
+            temp = realloc(current_macro->content, old_len + line_len + 1); /* +1 for '\n' or '\0' */
             if (!temp)
             {
                 printf("Memory allocation failed during macro append\n");
@@ -179,8 +179,8 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                 *result = MEMORY_OR_FILE_ERROR;
                 return NULL;
             }
-            current_macro->buffer = temp;
-            strcat(current_macro->buffer, buffer);
+            current_macro->content = temp;
+            strcat(current_macro->content, buffer);
         }
         else if (!found_error)
         {
