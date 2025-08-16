@@ -20,12 +20,12 @@ void printS(SymbolReminder* symbol_reminder)
 
 void free_all(List* macros, List* symbols, List* symbol_reminders, int* memory_arr, int* command_arr)
 {
-    do_on_each_data(macros, (void (*)(void*))free_macro);
-    free_list(macros);
-    do_on_each_data(symbols, (void (*)(void*))free_symbol);
-    free_list(symbols);
-    do_on_each_data(symbol_reminders, (void (*)(void*))free_symbol_reminder);
-    free_list(symbol_reminders);
+    for_each_node(macros, (void (*)(void*))free_macro);
+    free_nodes(macros);
+    for_each_node(symbols, (void (*)(void*))free_symbol);
+    free_nodes(symbols);
+    for_each_node(symbol_reminders, (void (*)(void*))free_symbol_reminder);
+    free_nodes(symbol_reminders);
 
     if (memory_arr) free(memory_arr);
     if (command_arr) free(command_arr);
@@ -98,9 +98,9 @@ int main(int argc, char* argv[])
         if (result == ASSEMBLE_ERROR) continue;
 
         printf("Symbols: \n");
-        do_on_each_data(&symbols, (void (*)(void*))print); /* delete */
+        for_each_node(&symbols, (void (*)(void*))print); /* delete */
         printf("Reminders: \n");
-        do_on_each_data(&symbol_reminders, (void (*)(void*))printS); /* delete */
+        for_each_node(&symbol_reminders, (void (*)(void*))printS); /* delete */
 
         rewind(filePointer);
 

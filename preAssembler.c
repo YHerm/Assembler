@@ -157,7 +157,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             }
             if (current_macro != NULL)
             {
-                if (!insert_node(macros, current_macro))
+                if (!append_node(macros, current_macro))
                 {
                     error_clean(fullFilename, pre_assemble_file);
                     *result = MEMORY_OR_FILE_ERROR;

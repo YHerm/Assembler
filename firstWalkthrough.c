@@ -259,7 +259,7 @@ int handle_direct(char* operand, int line_number, int* IC, int command_arr[], in
     symbol_reminder->name = symbol_name;
     symbol_reminder->index = *IC - *L + 1;
 
-    if (!insert_node(symbol_reminders, symbol_reminder))
+    if (!append_node(symbol_reminders, symbol_reminder))
     {
         free_symbol_reminder(symbol_reminder);
         return MEMORY_OR_FILE_ERROR;
@@ -319,7 +319,7 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
     symbol_reminder->name = symbol_name;
     symbol_reminder->index = *IC - *L + 1;
 
-    if (!insert_node(symbol_reminders, symbol_reminder))
+    if (!append_node(symbol_reminders, symbol_reminder))
     {
         free_symbol_reminder(symbol_reminder);
         return MEMORY_OR_FILE_ERROR;
@@ -576,7 +576,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
                 symbol->address = 0; /* delete */
                 symbol->type = 0; /* delete */
 
-                if (!insert_node(symbols, symbol))
+                if (!append_node(symbols, symbol))
                 {
                     free_symbol(symbol);
                     return MEMORY_OR_FILE_ERROR;
@@ -735,7 +735,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
             symbol->address = EXTERN_ADDRESS;
             symbol->type = EXTERN;
 
-            if (!insert_node(symbols, symbol))
+            if (!append_node(symbols, symbol))
             {
                 free_symbol(symbol);
                 return MEMORY_OR_FILE_ERROR;
