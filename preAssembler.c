@@ -32,12 +32,10 @@ void clean_pre_assemble_memory(char* fullFilename)
     free(fullFilename);
 }
 
-void error_clean(char* fullFilename, List* list, FILE* file)
+void error_clean(char* fullFilename, FILE* file)
 {
     clean_file(fullFilename, file);
     clean_pre_assemble_memory(fullFilename);
-    do_on_each_data(list, (void (*)(void*))free_macro);
-    free_list(list);
 }
 
 
@@ -114,7 +112,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                     if (!new_macro)
                     {
                         printf("Memory allocation failed\n");
-                        error_clean(fullFilename, macros, pre_assemble_file);
+                        error_clean(fullFilename, pre_assemble_file);
                         *result = MEMORY_OR_FILE_ERROR;
                         return NULL;
                     }
@@ -125,7 +123,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                     {
                         printf("Memory allocation failed for name\n");
                         free(new_macro);
-                        error_clean(fullFilename, macros, pre_assemble_file);
+                        error_clean(fullFilename, pre_assemble_file);
                         *result = MEMORY_OR_FILE_ERROR;
                         return NULL;
                     }
@@ -138,7 +136,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                         printf("Memory allocation failed for name\n");
                         free(new_macro->name);
                         free(new_macro);
-                        error_clean(fullFilename, macros, pre_assemble_file);
+                        error_clean(fullFilename, pre_assemble_file);
                         *result = MEMORY_OR_FILE_ERROR;
                         return NULL;
                     }
@@ -161,7 +159,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             {
                 if (!insert_node(macros, current_macro))
                 {
-                    error_clean(fullFilename, macros, pre_assemble_file);
+                    error_clean(fullFilename, pre_assemble_file);
                     *result = MEMORY_OR_FILE_ERROR;
                     return NULL;
                 }
@@ -177,7 +175,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             if (!temp)
             {
                 printf("Memory allocation failed during macro append\n");
-                error_clean(fullFilename, macros, pre_assemble_file);
+                error_clean(fullFilename, pre_assemble_file);
                 *result = MEMORY_OR_FILE_ERROR;
                 return NULL;
             }
@@ -206,7 +204,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
 
     if (found_error)
     {
-        error_clean(fullFilename, macros, pre_assemble_file);
+        error_clean(fullFilename, pre_assemble_file);
         *result = ASSEMBLE_ERROR;
         return NULL;
     }

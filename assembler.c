@@ -6,7 +6,30 @@
 #include "preAssembler.h"
 #include "firstWalkthrough.h"
 #include "macroutil.h"
+#include "symbolutil.h"
 #include "listutil.h"
+
+void print(Symbol* symbol)
+{
+    printf("%s, %d, %d\n", symbol->name, symbol->address, symbol->type);
+} /* delete */
+void printS(SymbolReminder* symbol_reminder)
+{
+    printf("%s, %d\n", symbol_reminder->name, symbol_reminder->index);
+} /* delete */
+
+void free_all(List* macros, List* symbols, List* symbol_reminders, int* memory_arr, int* command_arr)
+{
+    do_on_each_data(macros, (void (*)(void*))free_macro);
+    free_list(macros);
+    do_on_each_data(symbols, (void (*)(void*))free_symbol);
+    free_list(symbols);
+    do_on_each_data(symbol_reminders, (void (*)(void*))free_symbol_reminder);
+    free_list(symbol_reminders);
+
+    if (memory_arr) free(memory_arr);
+    if (command_arr) free(command_arr);
+}
 
 int main(int argc, char* argv[])
 {
@@ -51,24 +74,37 @@ int main(int argc, char* argv[])
 
         temp = pre_assemble(filePointer, filename, &result, &macros, saved_words, saved_words_count);
         fclose(filePointer);
+
+        if (result != GOOD)
+        {
+            free_all(&macros, &symbols, &symbol_reminders, memory_arr, command_arr);
+        }
         if (result == MEMORY_OR_FILE_ERROR) return 1;
         if (result == ASSEMBLE_ERROR) continue;
+
         filePointer = temp;
 
         rewind(filePointer);
 
         result = walkthrough(filePointer, &symbols, &macros, &IC, command_arr, &DC, memory_arr, saved_words, saved_words_count,
-         &symbol_reminders);
+                             &symbol_reminders);
 
-        do_on_each_data(&macros, (void (*)(void*))free_macro);
-        free_list(&macros);
-
-        if (result != GOOD) fclose(filePointer);
+        if (result != GOOD)
+        {
+            free_all(&macros, &symbols, &symbol_reminders, memory_arr, command_arr);
+            fclose(filePointer);
+        }
         if (result == MEMORY_OR_FILE_ERROR) return 1;
         if (result == ASSEMBLE_ERROR) continue;
 
+        printf("Symbols: \n");
+        do_on_each_data(&symbols, (void (*)(void*))print); /* delete */
+        printf("Reminders: \n");
+        do_on_each_data(&symbol_reminders, (void (*)(void*))printS); /* delete */
+
         rewind(filePointer);
 
+        free_all(&macros, &symbols, &symbol_reminders, memory_arr, command_arr);
         fclose(filePointer);
     }
 

@@ -88,28 +88,6 @@ int resize_array(int** arr, int* length, int add)
     return 1;
 }
 
-
-void clean_first_walkthrough_memory(List* list, int* command_arr, int* memory_arr)
-{
-    if (command_arr != NULL) free(command_arr);
-    if (memory_arr != NULL) free(memory_arr);
-    do_on_each_data(list, (void (*)(void*))free_symbol);
-    free_list(list);
-}
-
-int memory_file_error(int** memory_arr, List* symbols, int** command_arr)
-{
-    printf("Memory allocation failed\n");
-    clean_first_walkthrough_memory(symbols, *command_arr, *memory_arr);
-    return MEMORY_OR_FILE_ERROR;
-}
-
-
-void print(Symbol* symbol)
-{
-    printf("%s, %d, %d\n", symbol->name, symbol->address, symbol->type);
-} /* delete */
-
 void add_to_address(Symbol* symbol, int start_address, int icf)
 {
     if (symbol->type == DATA)
@@ -292,16 +270,26 @@ int handle_direct(char* operand, int line_number, int* IC, int command_arr[], in
     return GOOD;
 }
 
-int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* L, char** registers, int registers_count, List* symbol_reminders)
+int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* L, char** registers, int registers_count,
+               List* symbol_reminders)
 {
     char* first_word;
     char* second_word;
     int status, rows, cols;
     SymbolReminder* symbol_reminder;
     char* symbol_name;
-    char* temp = operand;
 
+    char* temp = operand;
     operand = strchr(operand, '[');
+
+    symbol_name = malloc(operand - temp + 1);
+    if (!symbol_name)
+    {
+        return MEMORY_OR_FILE_ERROR;
+    }
+    strncpy(symbol_name, temp, operand - temp);
+    symbol_name[operand - temp] = '\0';
+
     if (!parse_mat_brackets(&operand, &first_word, &second_word, line_number))
     {
         return ASSEMBLE_ERROR;
@@ -318,22 +306,13 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
     cols = parse_number(second_word + 1, &status, DEFAULT_BASE);
     command_arr[*IC - *L + 1] = 0; /* todo: add find mat name and delete */
     command_arr[*IC - *L + 2] = A + (rows << SRC_REG_FIRST_BIT) + (cols << DST_REG_FIRST_BIT);
-    (*L) -= 2;
 
     symbol_reminder = malloc(sizeof(SymbolReminder));
     if (!symbol_reminder)
     {
+        free(symbol_name);
         return MEMORY_OR_FILE_ERROR;
     }
-
-    symbol_name = malloc(temp - operand + 1);
-    if (!symbol_name)
-    {
-        free(symbol_reminder);
-        return MEMORY_OR_FILE_ERROR;
-    }
-    strncpy(symbol_name, temp, temp - operand);
-    symbol_name[temp - operand] = '\0';
 
     symbol_reminder->name = symbol_name;
     symbol_reminder->index = *IC - *L + 1;
@@ -344,6 +323,7 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
         return MEMORY_OR_FILE_ERROR;
     }
 
+    (*L) -= 2;
     return GOOD;
 }
 
@@ -543,7 +523,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
     memory_arr = malloc(sizeof(int));
     if (command_arr == NULL || memory_arr == NULL)
     {
-        return memory_file_error(&memory_arr, symbols, &command_arr);
+        return MEMORY_OR_FILE_ERROR;
     }
 
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
@@ -565,7 +545,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
             symbol_name = malloc(strlen(word));
             if (!symbol_name)
             {
-                return memory_file_error(&memory_arr, symbols, &command_arr);
+                return MEMORY_OR_FILE_ERROR;
             }
             strncpy(symbol_name, word, strlen(word) - 1);
             symbol_name[strlen(word) - 1] = '\0';
@@ -587,7 +567,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
                 if (!symbol)
                 {
                     free(symbol_name);
-                    return memory_file_error(&memory_arr, symbols, &command_arr);
+                    return MEMORY_OR_FILE_ERROR;
                 }
 
                 symbol->name = symbol_name;
@@ -597,7 +577,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
                 if (!insert_node(symbols, symbol))
                 {
                     free_symbol(symbol);
-                    return memory_file_error(&memory_arr, symbols, &command_arr);
+                    return MEMORY_OR_FILE_ERROR;
                 }
             }
         }
@@ -640,7 +620,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
                     }
                     else if (!resize_array(&memory_arr, DC, 1))
                     {
-                        return memory_file_error(&memory_arr, symbols, &command_arr);
+                        return MEMORY_OR_FILE_ERROR;
                     }
                     else
                     {
@@ -666,7 +646,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
                 {
                     if (!resize_array(&memory_arr, DC, 1))
                     {
-                        return memory_file_error(&memory_arr, symbols, &command_arr);
+                        return MEMORY_OR_FILE_ERROR;
                     }
                     memory_arr[*DC - 1] = (int)*word;
                     word++;
@@ -674,7 +654,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
 
                 if (!resize_array(&memory_arr, DC, 1))
                 {
-                    return memory_file_error(&memory_arr, symbols, &command_arr);
+                    return MEMORY_OR_FILE_ERROR;
                 }
                 memory_arr[*DC - 1] = '\0';
             }
@@ -707,7 +687,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
                 size = rows * cols;
                 if (!resize_array(&memory_arr, DC, size))
                 {
-                    return memory_file_error(&memory_arr, symbols, &command_arr);
+                    return MEMORY_OR_FILE_ERROR;
                 }
 
                 if (!parse_mat_data(&ptr, size, memory_arr, DC, line_number))
@@ -737,7 +717,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
             symbol_name = malloc(strlen(word) + 1);
             if (!symbol_name)
             {
-                return memory_file_error(&memory_arr, symbols, &command_arr);
+                return MEMORY_OR_FILE_ERROR;
             }
             strncpy(symbol_name, word, strlen(word));
             symbol_name[strlen(word)] = '\0';
@@ -746,7 +726,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
             if (!symbol)
             {
                 free(symbol_name);
-                return memory_file_error(&memory_arr, symbols, &command_arr);
+                return MEMORY_OR_FILE_ERROR;
             }
 
             symbol->name = symbol_name;
@@ -756,7 +736,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
             if (!insert_node(symbols, symbol))
             {
                 free_symbol(symbol);
-                return memory_file_error(&memory_arr, symbols, &command_arr);
+                return MEMORY_OR_FILE_ERROR;
             }
         }
 
@@ -807,7 +787,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
             }
             if (!resize_array(&command_arr, IC, L))
             {
-                return memory_file_error(&memory_arr, symbols, &command_arr);
+                return MEMORY_OR_FILE_ERROR;
             }
 
             command_code = A;
@@ -823,7 +803,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
                                              macros, registers, registers_count, 1, is_2_reg, operation, symbol_reminders);
                 if (status == MEMORY_OR_FILE_ERROR)
                 {
-                    return memory_file_error(&memory_arr, symbols, &command_arr); /* TODO ADD symbol reminders */
+                    return MEMORY_OR_FILE_ERROR;
                 }
                 if (status == ASSEMBLE_ERROR)
                 {
@@ -838,7 +818,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
                                              macros, registers, registers_count, 0, is_2_reg, operation, symbol_reminders);
                 if (status == MEMORY_OR_FILE_ERROR)
                 {
-                    return memory_file_error(&memory_arr, symbols, &command_arr); /* TODO ADD symbol reminders */
+                    return MEMORY_OR_FILE_ERROR;
                 }
                 if (status == ASSEMBLE_ERROR)
                 {
@@ -871,13 +851,11 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
 
     if (found_error)
     {
-        clean_first_walkthrough_memory(symbols, command_arr, memory_arr);
         return ASSEMBLE_ERROR;
     }
 
     fix_addresses(symbols, MEMORY_START_ADDRESS, *IC);
 
-    do_on_each_data(symbols, (void (*)(void*))print); /* delete */
     printf("Code coding (IC): %d\n", *IC);
     for (line_number = 0; line_number < *IC; line_number++)
     {
@@ -891,7 +869,6 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
     }
     printf("\n");
 
-    clean_first_walkthrough_memory(symbols, command_arr, memory_arr); /* move to after second walkthrough */
     return GOOD;
     /* todo: make success and fail consistent */
     /* todo: make lists for gal */
