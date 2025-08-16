@@ -388,7 +388,7 @@ int process_operand(int address_option, char* operand, int line_number, int* IC,
     return result;
 }
 
-int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_arr, int* DC, int* memory_arr, char** saved_words,
+int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_arr, int* DC, int** memory_arr, char** saved_words,
                 int saved_words_count, List* symbol_reminders)
 {
     char* data_words[] = {".data", ".string", ".mat"};
@@ -521,9 +521,9 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
     operations[15].dst_count = 0;
     operations[15].dst_options = NULL;
 
-    command_arr = malloc(sizeof(int));
-    memory_arr = malloc(sizeof(int));
-    if (command_arr == NULL || memory_arr == NULL)
+    (*command_arr) = malloc(sizeof(int));
+    (*memory_arr) = malloc(sizeof(int));
+    if ((*command_arr) == NULL || (*memory_arr) == NULL)
     {
         return MEMORY_OR_FILE_ERROR;
     }
@@ -620,13 +620,13 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
                         found_error = 1;
                         parse_error = 1;
                     }
-                    else if (!resize_array(&memory_arr, DC, 1))
+                    else if (!resize_array(memory_arr, DC, 1))
                     {
                         return MEMORY_OR_FILE_ERROR;
                     }
                     else
                     {
-                        memory_arr[*DC - 1] = number;
+                        (*memory_arr)[*DC - 1] = number;
                     }
                     word = get_argument(&ptr);
                 }
@@ -646,19 +646,19 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
 
                 while (*word)
                 {
-                    if (!resize_array(&memory_arr, DC, 1))
+                    if (!resize_array(memory_arr, DC, 1))
                     {
                         return MEMORY_OR_FILE_ERROR;
                     }
-                    memory_arr[*DC - 1] = (int)*word;
+                    (*memory_arr)[*DC - 1] = (int)*word;
                     word++;
                 }
 
-                if (!resize_array(&memory_arr, DC, 1))
+                if (!resize_array(memory_arr, DC, 1))
                 {
                     return MEMORY_OR_FILE_ERROR;
                 }
-                memory_arr[*DC - 1] = '\0';
+                (*memory_arr)[*DC - 1] = '\0';
             }
             else if (is_first_word_equal(word, ".mat"))
             {
@@ -687,12 +687,12 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
                 }
 
                 size = rows * cols;
-                if (!resize_array(&memory_arr, DC, size))
+                if (!resize_array(memory_arr, DC, size))
                 {
                     return MEMORY_OR_FILE_ERROR;
                 }
 
-                if (!parse_mat_data(&ptr, size, memory_arr, DC, line_number))
+                if (!parse_mat_data(&ptr, size, (*memory_arr), DC, line_number))
                 {
                     found_error = 1;
                     continue;
@@ -787,7 +787,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
                 is_2_reg = 1;
                 L--;
             }
-            if (!resize_array(&command_arr, IC, L))
+            if (!resize_array(command_arr, IC, L))
             {
                 return MEMORY_OR_FILE_ERROR;
             }
@@ -796,11 +796,11 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
             command_code += (dst_address_option << DST_FIRST_BIT);
             command_code += (src_address_option << SRC_FIRST_BIT);
             command_code += (operation->opcode << OPERATION_FIRST_BIT);
-            command_arr[*IC - L] = command_code;
+            (*command_arr)[*IC - L] = command_code;
 
             if (operation->src_count != 0)
             {
-                int status = process_operand(src_address_option, src, line_number, IC, command_arr, &L, saved_words,
+                int status = process_operand(src_address_option, src, line_number, IC, (*command_arr), &L, saved_words,
                                              saved_words_count,
                                              macros, registers, registers_count, 1, is_2_reg, operation, symbol_reminders);
                 if (status == MEMORY_OR_FILE_ERROR)
@@ -815,7 +815,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
             }
             if (operation->dst_count != 0)
             {
-                int status = process_operand(dst_address_option, dst, line_number, IC, command_arr, &L, saved_words,
+                int status = process_operand(dst_address_option, dst, line_number, IC, (*command_arr), &L, saved_words,
                                              saved_words_count,
                                              macros, registers, registers_count, 0, is_2_reg, operation, symbol_reminders);
                 if (status == MEMORY_OR_FILE_ERROR)
@@ -861,13 +861,13 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int* command_a
     printf("Code coding (IC): %d\n", *IC);
     for (line_number = 0; line_number < *IC; line_number++)
     {
-        print_first_10_bits_twos_complement(command_arr[line_number]);
+        print_first_10_bits_twos_complement((*command_arr)[line_number]);
     }
     printf("\n");
     printf("Memory coding (DC): %d\n", *DC);
     for (line_number = 0; line_number < *DC; line_number++)
     {
-        print_first_10_bits_twos_complement(memory_arr[line_number]);
+        print_first_10_bits_twos_complement((*memory_arr)[line_number]);
     }
     printf("\n");
 

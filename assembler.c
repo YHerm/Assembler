@@ -86,7 +86,7 @@ int main(int argc, char* argv[])
 
         rewind(filePointer);
 
-        result = walkthrough(filePointer, &symbols, &macros, &IC, command_arr, &DC, memory_arr, saved_words, saved_words_count,
+        result = walkthrough(filePointer, &symbols, &macros, &IC, &command_arr, &DC, &memory_arr, saved_words, saved_words_count,
                              &symbol_reminders);
 
         if (result != GOOD)
