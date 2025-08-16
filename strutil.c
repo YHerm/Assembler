@@ -191,3 +191,12 @@ int parse_number(const char* text, int* status, int base)
     *status = (*text && *endptr == '\0') ? 0 : 1;
     return value;
 }
+//maybe a duplicate
+char* trim(char *str) {
+    while (isspace(*str)) str++;
+    if (*str == 0) return str;
+    char *end = str + strlen(str) - 1;
+    while (end > str && isspace(*end)) *end-- = 0;
+    return str;
+}
+
