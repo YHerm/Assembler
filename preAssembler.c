@@ -81,7 +81,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             if (!is_line_empty(ptr))
             {
                 found_error = 1;
-                print_error("Unexpected characters after macro keyword", line_number);
+                report_error("Unexpected characters after macro keyword", line_number);
             }
             else
             {
@@ -95,7 +95,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             if (is_first_word_in(ptr, saved_words, saved_words_count))
             {
                 found_error = 1;
-                print_error("Macro name is illegal", line_number);
+                report_error("Macro name is illegal", line_number);
             }
             else
             {
@@ -104,7 +104,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                 if (!is_line_empty(ptr))
                 {
                     found_error = 1;
-                    print_error("Character appear in the same line as macro declaration", line_number);
+                    report_error("Character appear in the same line as macro declaration", line_number);
                 }
                 else
                 {
@@ -153,7 +153,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             if (!is_line_empty(ptr))
             {
                 found_error = 1;
-                print_error("Character appear in the same line as macroend", line_number);
+                report_error("Character appear in the same line as macroend", line_number);
             }
             if (current_macro != NULL)
             {
@@ -190,7 +190,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
         if (does_line_ended(buffer, file))
         {
             found_error = 1;
-            print_error("Line exceeds length limit", line_number);
+            report_error("Line exceeds length limit", line_number);
             skip_line(buffer, file);
         }
 

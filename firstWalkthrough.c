@@ -65,12 +65,12 @@ int is_valid_number_parse(char* word, int line_number, int* number, int max_valu
     *number = parse_number(word, &status, DEFAULT_BASE);
     if (status)
     {
-        print_error("Non-integer data", line_number);
+        report_error("Non-integer data", line_number);
         return 0;
     }
     if (*number > max_value || *number < -max_value - 1)
     {
-        print_error("Integer exceed limits", line_number);
+        report_error("Integer exceed limits", line_number);
         return 0;
     }
     return 1;
@@ -118,7 +118,7 @@ int parse_mat_brackets(char** ptr, char** first_word, char** second_word, int li
 
     if (**ptr != '[' || *(*ptr + 1) == ']' || *(*ptr + 1) == '[')
     {
-        print_error("Misplaced bracket", line_number);
+        report_error("Misplaced bracket", line_number);
         return 0;
     }
 
@@ -127,7 +127,7 @@ int parse_mat_brackets(char** ptr, char** first_word, char** second_word, int li
 
     if (word[strlen(word) - 1] != ']')
     {
-        print_error("Missing bracket", line_number);
+        report_error("Missing bracket", line_number);
         return 0;
     }
     word[strlen(word) - 1] = '\0';
@@ -139,7 +139,7 @@ int parse_mat_brackets(char** ptr, char** first_word, char** second_word, int li
     *ptr = skip_spaces(*ptr);
     if (word[strlen(word) - 1] != ']' && **ptr != ']')
     {
-        print_error("Missing bracket", line_number);
+        report_error("Missing bracket", line_number);
         return 0;
     }
     if (**ptr == ']')
@@ -164,7 +164,7 @@ int parse_mat_data(char** ptr, int size, int* memory_arr, int* DC, int line_numb
     *ptr = skip_spaces(*ptr);
     if (has_2_consecutive_commas(*ptr) || is_ending_with_comma(*ptr) || **ptr == ',')
     {
-        print_error("Comma misplaced", line_number);
+        report_error("Comma misplaced", line_number);
         return 0;
     }
 
@@ -300,7 +300,7 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
         second_word, registers, registers_count))
     {
         free(symbol_name);
-        print_error("Not registers in brackets", line_number);
+        report_error("Not registers in brackets", line_number);
         return ASSEMBLE_ERROR;
     }
 
@@ -368,7 +368,7 @@ int process_operand(int address_option, char* operand, int line_number, int* IC,
 
     if (!is_valid_address_option(address_option, is_src, operation))
     {
-        print_error("Invalid address option", line_number);
+        report_error("Invalid address option", line_number);
         return ASSEMBLE_ERROR;
     }
 
@@ -555,7 +555,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
             word = get_word_and_rest_ptr(&ptr, " \t\n");
             if (word && (strcmp(word, ".entry") == 0 || strcmp(word, ".extern") == 0))
             {
-                print_warning("Symbol define before extern/entry", line_number);
+                report_warning("Symbol define before extern/entry", line_number);
                 free(symbol_name);
             }
             else if (!is_valid_symbol(symbol_name, saved_words, saved_words_count, symbols, line_number, macros))
@@ -599,7 +599,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
                 ptr = skip_spaces(ptr);
                 if (double_commas || end_with_comma || ptr[0] == ',')
                 {
-                    print_error("Comma misplaced", line_number);
+                    report_error("Comma misplaced", line_number);
                     found_error = 1;
                     continue;
                 }
@@ -607,7 +607,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
                 word = get_argument(&ptr);
                 if (!word)
                 {
-                    print_error("Data with no args", line_number);
+                    report_error("Data with no args", line_number);
                     found_error = 1;
                     continue;
                 }
@@ -636,7 +636,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
                 word = get_word_and_rest_ptr(&ptr, " \t\n");
                 if (!word || word[0] != '\"' || word[strlen(word) - 1] != '\"')
                 {
-                    print_error("String must start and end with: \" ", line_number);
+                    report_error("String must start and end with: \" ", line_number);
                     found_error = 1;
                     continue;
                 }
@@ -675,14 +675,14 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
                 rows = parse_number(first_word, &status, DEFAULT_BASE);
                 if (status)
                 {
-                    print_error("Non-integer data in brackets", line_number);
+                    report_error("Non-integer data in brackets", line_number);
                     continue;
                 }
 
                 cols = parse_number(second_word, &status, DEFAULT_BASE);
                 if (status)
                 {
-                    print_error("Non-integer data in brackets", line_number);
+                    report_error("Non-integer data in brackets", line_number);
                     continue;
                 }
 
@@ -712,7 +712,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
             if (*skip_spaces(ptr) != '\0' && *skip_spaces(ptr) != '\n')
             {
                 found_error = 1;
-                print_error("Extraneous text after end of line", line_number);
+                report_error("Extraneous text after end of line", line_number);
                 continue;
             }
 
@@ -761,7 +761,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
             ptr = skip_spaces(ptr);
             if (ptr && (ptr[0] == ',' || double_commas || end_with_comma))
             {
-                print_error("Comma misplaced", line_number);
+                report_error("Comma misplaced", line_number);
                 found_error = 1;
                 continue;
             }
@@ -833,14 +833,14 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
             if (word)
             {
                 found_error = 1;
-                print_error("Extraneous text after end of line", line_number);
+                report_error("Extraneous text after end of line", line_number);
                 continue;
             }
         }
 
         else
         {
-            print_error("Unknown instruction", line_number);
+            report_error("Unknown instruction", line_number);
             found_error = 1;
         }
     }
