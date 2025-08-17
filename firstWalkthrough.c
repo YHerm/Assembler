@@ -8,20 +8,12 @@
 #include "errorutil.h"
 #include "symbolutil.h"
 
-#define CODE 1
-#define EXTERN 2
-#define DATA 3
-
 #define EXTERN_ADDRESS 0
 
 #define IMMEDIATE 0
 #define DIRECT 1
 #define MAT 2
 #define REGISTER 3
-
-#define A 0
-#define E 1
-#define R 2
 
 #define MEMORY_SIZE 256
 #define MEMORY_START 100
@@ -575,6 +567,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
                 symbol->name = symbol_name;
                 symbol->address = 0; /* delete */
                 symbol->type = 0; /* delete */
+                symbol->is_entry = 0; /* delete */
 
                 if (!insert_node(symbols, symbol))
                 {
