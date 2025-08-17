@@ -15,6 +15,7 @@ typedef struct Symbol
     char* name; /* Symbol name */
     int address; /* Address of the symbol in code */
     int type; /* Symbol type (CODE, DATA, EXTERN) */
+    int is_entry; /* Is symbol defined as entry */
 } Symbol;
 
 /*

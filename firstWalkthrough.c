@@ -15,10 +15,6 @@
 #define MAT 2
 #define REGISTER 3
 
-#define A 0
-#define E 1
-#define R 2
-
 #define MEMORY_SIZE 256
 #define MEMORY_START 100
 
@@ -571,6 +567,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
                 symbol->name = symbol_name;
                 symbol->address = 0; /* delete */
                 symbol->type = 0; /* delete */
+                symbol->is_entry = 0; /* delete */
 
                 if (!append_node(symbols, symbol))
                 {
