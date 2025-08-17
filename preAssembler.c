@@ -32,12 +32,10 @@ void clean_pre_assemble_memory(char* fullFilename)
     free(fullFilename);
 }
 
-void error_clean(char* fullFilename, List* list, FILE* file)
+void error_clean(char* fullFilename, FILE* file)
 {
     clean_file(fullFilename, file);
     clean_pre_assemble_memory(fullFilename);
-    do_on_each_data(list, (void (*)(void*))free_macro);
-    free_list(list);
 }
 
 
@@ -83,7 +81,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             if (!is_line_empty(ptr))
             {
                 found_error = 1;
-                print_error("Unexpected characters after macro keyword", line_number);
+                report_error("Unexpected characters after macro keyword", line_number);
             }
             else
             {
@@ -97,7 +95,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             if (is_first_word_in(ptr, saved_words, saved_words_count))
             {
                 found_error = 1;
-                print_error("Macro name is illegal", line_number);
+                report_error("Macro name is illegal", line_number);
             }
             else
             {
@@ -106,7 +104,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                 if (!is_line_empty(ptr))
                 {
                     found_error = 1;
-                    print_error("Character appear in the same line as macro declaration", line_number);
+                    report_error("Character appear in the same line as macro declaration", line_number);
                 }
                 else
                 {
@@ -114,7 +112,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                     if (!new_macro)
                     {
                         printf("Memory allocation failed\n");
-                        error_clean(fullFilename, macros, pre_assemble_file);
+                        error_clean(fullFilename, pre_assemble_file);
                         *result = MEMORY_OR_FILE_ERROR;
                         return NULL;
                     }
@@ -125,7 +123,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                     {
                         printf("Memory allocation failed for name\n");
                         free(new_macro);
-                        error_clean(fullFilename, macros, pre_assemble_file);
+                        error_clean(fullFilename, pre_assemble_file);
                         *result = MEMORY_OR_FILE_ERROR;
                         return NULL;
                     }
@@ -138,7 +136,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                         printf("Memory allocation failed for name\n");
                         free(new_macro->name);
                         free(new_macro);
-                        error_clean(fullFilename, macros, pre_assemble_file);
+                        error_clean(fullFilename, pre_assemble_file);
                         *result = MEMORY_OR_FILE_ERROR;
                         return NULL;
                     }
@@ -155,13 +153,13 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             if (!is_line_empty(ptr))
             {
                 found_error = 1;
-                print_error("Character appear in the same line as macroend", line_number);
+                report_error("Character appear in the same line as macroend", line_number);
             }
             if (current_macro != NULL)
             {
                 if (!insert_node(macros, current_macro))
                 {
-                    error_clean(fullFilename, macros, pre_assemble_file);
+                    error_clean(fullFilename, pre_assemble_file);
                     *result = MEMORY_OR_FILE_ERROR;
                     return NULL;
                 }
@@ -177,7 +175,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             if (!temp)
             {
                 printf("Memory allocation failed during macro append\n");
-                error_clean(fullFilename, macros, pre_assemble_file);
+                error_clean(fullFilename, pre_assemble_file);
                 *result = MEMORY_OR_FILE_ERROR;
                 return NULL;
             }
@@ -192,7 +190,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
         if (does_line_ended(buffer, file))
         {
             found_error = 1;
-            print_error("Line exceeds length limit", line_number);
+            report_error("Line exceeds length limit", line_number);
             skip_line(buffer, file);
         }
 
@@ -206,7 +204,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
 
     if (found_error)
     {
-        error_clean(fullFilename, macros, pre_assemble_file);
+        error_clean(fullFilename, pre_assemble_file);
         *result = ASSEMBLE_ERROR;
         return NULL;
     }
