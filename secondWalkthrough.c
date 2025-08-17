@@ -10,7 +10,6 @@
 #include "constants.h"
 
 #define FIRST_BIT 2
-#define MAX_LINE_LENGTH 1024
 #define FILE_START 0
 
 
