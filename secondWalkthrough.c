@@ -12,7 +12,7 @@
 #define FILE_START 0
 
 
-    int Walkthrough_stage_two(FILE* file, List* symbolTable, List indexlist, int result[]) {
+    int Walkthrough_stage_two(FILE* file, List* symbolTable, List* indexlist, int result[]) {
         char line[MAX_LINE_LENGTH];
         int lineNumber = FILE_START;
         int success_indicator = GOOD;
@@ -22,7 +22,7 @@
             success_indicator += Line_procces_entry(line, symbolTable, lineNumber);
         }
 
-        success_indicator += add_symbols_adresses(symbolTable,indexlist ,result[])
+        success_indicator += add_symbols_adresses(symbolTable,indexlist ,result);
 
         if (success_indicator != GOOD) {
         return ASSEMBLE_ERROR;
@@ -31,10 +31,10 @@
     }
 
 
-int Line_procces_entry(char *line, list *symbolTable, int lineNumber) {
+int Line_procces_entry(char *line, List *symbolTable, int lineNumber) {
     // line format: ".entry  LABEL"
     char *token = strtok(line, " \t");
-    if (!token || strcmp(token, ".entry") != 0) return; // not an entry line
+    if (!token || strcmp(token, ".entry") != 0) return GOOD; // not an entry line
 
     char *label = strtok(NULL, " \t\n"); // get the symbol name
     if (!label) {
@@ -47,7 +47,7 @@ int Line_procces_entry(char *line, list *symbolTable, int lineNumber) {
     // look up symbol in table
     Symbol *symb = find_symbol(symbolTable, label);
     if (!symb) {
-        print_error("Entry for undefined symbol '%s'\n", lineNumber, label);
+        printf("Error entry for undefined symbol '%s'\n", lineNumber, label);
         return ASSEMBLE_ERROR;
     }
 
@@ -65,7 +65,7 @@ int add_symbols_adresses(List *symbolTable, List *indexlist ,int result[]) {
     for (Node *pointer = indexList->head; pointer != NULL; pointer = pointer->next) {
        Symbol *temp = find_symbol(symbolTable, pointer->name);
        if (temp == NULL) {
-           print_error("Variable '%s' not declared\n", pointer->name); //print error request line number
+           printf("Error Variable '%s' not declared\n", pointer->name); //print error request line number
            return ASSEMBLE_ERROR;
         }
         if (temp->type == EXTERN) {
@@ -74,7 +74,7 @@ int add_symbols_adresses(List *symbolTable, List *indexlist ,int result[]) {
         else  {
             result[pointer->index] = R;
         }
-        result[pointer->inedx]+= (temp->address << FIRST_BIT);;
+        result[pointer->index]+= (temp->address << FIRST_BIT);;
     }
 return GOOD;
 }

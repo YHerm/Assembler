@@ -6,13 +6,13 @@
 #include "symbolutil.h"
 #include "constants.h"
 
-#define EXTERN_EXTENTION '.ext'
-#define ENTRY_EXTENTION '.ent'
+#define EXTERN_EXTENTION ".ext"
+#define ENTRY_EXTENTION ".ent"
 
 static void create_entry_file(List *symbolTable, char *originName) {
     FILE *file_desc;
     Symbol *symb = symbolTable->head;
-    char *filename = strallocat(originName, ENTRY_EXTENTION);
+    char *filename = add_extension(originName, ENTRY_EXTENTION);
     file_desc = fopen(filename, "w");
 
 
@@ -22,7 +22,9 @@ static void create_entry_file(List *symbolTable, char *originName) {
     }
     if (symb == NULL) return;
 
-    fprintf(file_desc, "%s %.7ld", symb->name, symb->address);
+    if (symb->is_entry == 1) {
+        fprintf(file_desc, "%d %.7ld", symb->name, (symb->address << FIRST_BIT) + A);
+    }
     while ((symb = symb->next) != NULL) {
         if(symb->is_entry == 1) {
         int placeholder = A;
@@ -39,22 +41,22 @@ static void create_entry_file(List *symbolTable, char *originName) {
 static void create_extern_file(List *symbolTable, List *indexlist, char *originName) {
     FILE *file_desc;
     Symbol *symb = symbolTable->head;
-    char *filename = strallocat(originName, EXTERN_EXTENTION);
+    char *filename = add_extension(originName, EXTERN_EXTENTION);
     file_desc = fopen(filename, "w");
 
 
     if (file_desc == NULL) {
         printf("Unable to create or rewrite to file %s.", originName);
-        return false;
+        return;
     }
     if (symb == NULL) return;
 
-    fprintf(file_desc, "%s %.7ld", symb->name, symb->address);
+    fprintf(file_desc, "%d %.7ld", symb->name, symb->address);
     while ((symb = symb->next) != NULL) {
         if(symb->type == EXTERN) {
-        List *pointer = indexlist->head;
+        Node *pointer = indexlist->head;
         while ((pointer = pointer->next) != NULL) {
-        if(pointer->name == symb->name) {
+        if (strcmp(pointer->name, symb->name) == 0)) {
             fprintf(file_desc, "\n%s %.7ld", symb->name, pointer->index);
         }
     }
