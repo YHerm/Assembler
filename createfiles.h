@@ -2,6 +2,6 @@
 #ifndef ASSEMBLER_CREATEFILES_H
 #define ASSEMBLER_CREATEFILES_H
 
-bool list_to_file(symbol *symb, char *originName, char *extension);
-
+static void create_extern_file(List *symbolTable, List *indexlist, char *originName);
+static void create_entry_file(List *symbolTable, char *originName);
 #endif //ASSEMBLER_CREATEFILES_H

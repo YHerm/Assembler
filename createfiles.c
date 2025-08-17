@@ -51,9 +51,15 @@ static void create_extern_file(List *symbolTable, List *indexlist, char *originN
 
     fprintf(file_desc, "%s %.7ld", symb->name, symb->address);
     while ((symb = symb->next) != NULL) {
-        fprintf(file_desc, "\n%s %.7ld", symb->name, symb->address);
+        if(symb->type == EXTERN) {
+        List *pointer = indexlist->head;
+        while ((pointer = pointer->next) != NULL) {
+        if(pointer->name == symb->name) {
+            fprintf(file_desc, "\n%s %.7ld", symb->name, pointer->index);
+        }
     }
-
+    }
+    }
     fclose(file_desc);
     return;
 }
