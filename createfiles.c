@@ -6,10 +6,10 @@
 #include "symbolutil.h"
 
 
-static bool list_to_file(symbol *symb, char *originName, char *extension) {
+static bool list_to_file(list *lst, char *originName, char *extension) {
     FILE *file_desc;
-
-    char *filename = strallocat(filename, file_extension);
+    Symbol *symb = lst->head;
+    char *filename = strallocat(filename, extension);
     file_desc = fopen(filename, "w");
 
 
@@ -19,13 +19,10 @@ static bool list_to_file(symbol *symb, char *originName, char *extension) {
     }
     if (symb == NULL) return true;
 
-
-
-    fprintf(file_desc, "%s %.7ld", symb->next, symb->address);
+    fprintf(file_desc, "%s %.7ld", symb->name, symb->address);
     while ((symb = symb->next) != NULL) {
-        fprintf(file_desc, "\n%s %.7ld", symb->next, symb->address);
+        fprintf(file_desc, "\n%s %.7ld", symb->name, symb->address);
     }
-
 
     fclose(file_desc);
     return true;

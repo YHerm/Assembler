@@ -11,7 +11,7 @@
 
 #define EXTERN 2
 
-void Line_sprocces_entry(char *line, Symbol *symbolTable, int lineNumber) {
+void Line_procces_entry(char *line, list *symbolTable, int lineNumber) {
     // line format: ".entry  LABEL"
     char *token = strtok(line, " \t");   // should be ".entry"
     if (!token || strcmp(token, ".entry") != 0) return; // not an entry line
@@ -40,8 +40,8 @@ void Line_sprocces_entry(char *line, Symbol *symbolTable, int lineNumber) {
     ///waiting for future development based on givin instruction
 }
 
-bool add_symbols_adresses(Symbol *symbolTable, Node *indexlist ,int result[]) {
-    for (Node *pointer = indexList; pointer != NULL; pointer = pointer->next) {
+bool add_symbols_adresses(List *symbolTable, List *indexlist ,int result[]) {
+    for (Node *pointer = indexList->head; pointer != NULL; pointer = pointer->next) {
        Symbol *temp = find_symbol(symbolTable, pointer->name);
        if (temp == NULL) {
            print_error("Variable '%s' not declared\n", pointer->name); //print error request line number
