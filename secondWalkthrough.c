@@ -9,7 +9,6 @@
 #include "strutil.h"
 #include "constants.h"
 
-#define FIRST_BIT 2
 #define FILE_START 0
 
 

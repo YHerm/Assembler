@@ -4,12 +4,42 @@
 #include <string.h>
 #include "createfiles.h"
 #include "symbolutil.h"
+#include "constants.h"
 
+#define EXTERN_EXTENTION '.ext'
+#define ENTRY_EXTENTION '.ent'
 
-static bool list_to_file(list *lst, char *originName, char *extension) {
+static void create_entry_file(List *symbolTable, char *originName) {
     FILE *file_desc;
-    Symbol *symb = lst->head;
-    char *filename = strallocat(filename, extension);
+    Symbol *symb = symbolTable->head;
+    char *filename = strallocat(originName, ENTRY_EXTENTION);
+    file_desc = fopen(filename, "w");
+
+
+    if (file_desc == NULL) {
+        printf("Unable to create or rewrite to file %s.", originName);
+        return;
+    }
+    if (symb == NULL) return;
+
+    fprintf(file_desc, "%s %.7ld", symb->name, symb->address);
+    while ((symb = symb->next) != NULL) {
+        if(symb->is_entry == 1) {
+        int placeholder = A;
+        placeholder += (symb->address << FIRST_BIT);
+        fprintf(file_desc, "\n%s %.7ld", symb->name, placeholder);
+    }
+    }
+
+    fclose(file_desc);
+    return;
+}
+
+
+static void create_extern_file(List *symbolTable, List *indexlist, char *originName) {
+    FILE *file_desc;
+    Symbol *symb = symbolTable->head;
+    char *filename = strallocat(originName, EXTERN_EXTENTION);
     file_desc = fopen(filename, "w");
 
 
@@ -17,7 +47,7 @@ static bool list_to_file(list *lst, char *originName, char *extension) {
         printf("Unable to create or rewrite to file %s.", originName);
         return false;
     }
-    if (symb == NULL) return true;
+    if (symb == NULL) return;
 
     fprintf(file_desc, "%s %.7ld", symb->name, symb->address);
     while ((symb = symb->next) != NULL) {
@@ -25,5 +55,5 @@ static bool list_to_file(list *lst, char *originName, char *extension) {
     }
 
     fclose(file_desc);
-    return true;
+    return;
 }
