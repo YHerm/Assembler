@@ -11,6 +11,7 @@ typedef struct Symbol
     char* name;
     int address;
     int type;
+    int is_entry;
 } Symbol;
 
 typedef struct SymbolReminder

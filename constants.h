@@ -11,4 +11,12 @@
 #define ASSEMBLE_ERROR 1
 #define GOOD 0
 
+#define A 0
+#define E 1
+#define R 2
+
+#define CODE 1
+#define EXTERN 2
+#define DATA 3
+
 #endif
