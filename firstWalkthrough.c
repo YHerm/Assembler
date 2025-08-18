@@ -178,20 +178,6 @@ int parse_mat_data(char** ptr, int size, int* memory_arr, int* DC, int line_numb
 }
 
 
-void print_first_10_bits_twos_complement(int value)
-{
-    unsigned int masked = value & 0x3FF;
-    int i;
-
-    for (i = 9; i >= 0; i--)
-    {
-        unsigned int bit = (masked >> i) & 1;
-        printf("%u", bit);
-    }
-    printf("\n");
-}
-
-
 int get_address_option(char* word, char* registers[], int registers_count)
 {
     if (word[0] == '#')
@@ -727,12 +713,61 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
             symbol->name = symbol_name;
             symbol->address = EXTERN_ADDRESS;
             symbol->type = EXTERN;
+            symbol->is_entry = 0;
 
             if (!append_node(symbols, symbol))
             {
                 free_symbol(symbol);
                 return MEMORY_OR_FILE_ERROR;
             }
+        }
+
+        else if (is_first_word_equal(word, ".extern"))
+        {
+            char* symbol_name;
+            word = get_word_and_rest_ptr(&ptr, " \t\n");
+            if (!is_valid_symbol(word, saved_words, saved_words_count, symbols, line_number, macros))
+            {
+                found_error = 1;
+                continue;
+            }
+            if (*skip_spaces(ptr) != '\0' && *skip_spaces(ptr) != '\n')
+            {
+                found_error = 1;
+                report_error("Extraneous text after end of line", line_number);
+                continue;
+            }
+
+            symbol_name = malloc(strlen(word) + 1);
+            if (!symbol_name)
+            {
+                return MEMORY_OR_FILE_ERROR;
+            }
+            strncpy(symbol_name, word, strlen(word));
+            symbol_name[strlen(word)] = '\0';
+
+            symbol = malloc(sizeof(Symbol));
+            if (!symbol)
+            {
+                free(symbol_name);
+                return MEMORY_OR_FILE_ERROR;
+            }
+
+            symbol->name = symbol_name;
+            symbol->address = EXTERN_ADDRESS;
+            symbol->type = EXTERN;
+            symbol->is_entry = 0;
+
+            if (!append_node(symbols, symbol))
+            {
+                free_symbol(symbol);
+                return MEMORY_OR_FILE_ERROR;
+            }
+        }
+
+        else if (is_first_word_equal(word, ".entry"))
+        {
+            continue;
         }
 
         else if ((operation = find_operation(operations, OPERATIONS_COUNT, word)))
@@ -850,19 +885,6 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
     }
 
     fix_addresses(symbols, MEMORY_START_ADDRESS, *IC);
-
-    printf("Code coding (IC): %d\n", *IC);
-    for (line_number = 0; line_number < *IC; line_number++)
-    {
-        print_first_10_bits_twos_complement((*command_arr)[line_number]);
-    }
-    printf("\n");
-    printf("Memory coding (DC): %d\n", *DC);
-    for (line_number = 0; line_number < *DC; line_number++)
-    {
-        print_first_10_bits_twos_complement((*memory_arr)[line_number]);
-    }
-    printf("\n");
 
     return GOOD;
     /* todo: make success and fail consistent */
