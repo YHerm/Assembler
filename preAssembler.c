@@ -124,7 +124,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
 		/* Skip comments or empty lines */
         if (*ptr == ';' || *ptr == '\n' || *ptr == '\0')
         {
-        } /* skip line */
+        }
 
 		/* Expand existing macro if found */
         else if (!is_reading_macro && (current_macro = find_macro(macros, buffer)) != NULL)
@@ -210,16 +210,13 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                 found_error = 1;
                 report_error("Character appear in the same line as macroend", line_number);
             }
-            if (current_macro != NULL)
+            if (current_macro != NULL && !append_node(macros, current_macro))
             {
-                if (!append_node(macros, current_macro))
-                {
-                    error_clean(full_filename, pre_assemble_file);
-                    *result = MEMORY_OR_FILE_ERROR;
-                    return NULL;
-                }
-                current_macro = NULL;
+                error_clean(full_filename, pre_assemble_file);
+                *result = MEMORY_OR_FILE_ERROR;
+                return NULL;
             }
+            current_macro = NULL;
             is_reading_macro = 0;
         }
 		/* Insert line to current macro content */
@@ -255,7 +252,6 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
         memset(buffer, '\0', MAX_LINE_LENGTH);
     }
 
-	 /* Free macro being read if file ended unexpectedly */
     if (current_macro != NULL)
     {
         free_macro(current_macro);
