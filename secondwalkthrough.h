@@ -17,4 +17,4 @@
  */
 int walkthrough_stage_two(FILE* file, List* symbols, List* symbol_reminders, int command_arr[]);
 
-#endif //SECONDWALKTHROUGH_H
+#endif
