@@ -7,8 +7,15 @@
 #include "constants.h"
 #include "macroutil.h"
 
+/*
+ * Skip the rest of the current line in a file if it exceeds the buffer size.
+ *
+ * @param buffer  Current line buffer.
+ * @param file    Pointer to the file.
+ */
 void skip_line(char buffer[], FILE* file)
 {
+	/* Continue reading lines until newline is found or the file has ended */
     while (strchr(buffer, '\n') == NULL && !feof(file))
     {
         memset(buffer, '\0', MAX_LINE_LENGTH);
@@ -16,49 +23,89 @@ void skip_line(char buffer[], FILE* file)
     }
 }
 
+/*
+ * Check whether the current line has ended.
+ *
+ * @param buffer  Current line buffer.
+ * @param file    Pointer to the file.
+ * @return 1 if the line has not ended, 0 if newline found or file ends reached.
+ */
 int does_line_ended(char buffer[], FILE* file)
 {
     return strchr(buffer, '\n') == NULL && !feof(file);
 }
 
+/*
+ * Close a file and remove it from the filesystem.
+ *
+ * @param fullFilename  Pointer to filename to remove.
+ * @param file          File pointer to close.
+ */
 void clean_file(char* fullFilename, FILE* file)
 {
     fclose(file);
     remove(fullFilename);
 }
 
+/*
+ * Free memory allocated for the pre assembled filename.
+ *
+ * @param fullFilename  Pointer to filename string.
+ */
 void clean_pre_assemble_memory(char* fullFilename)
 {
     free(fullFilename);
 }
 
+/*
+ * Perform full cleanup after an error during pre-assembly:
+ * closes the file and frees allocated memory.
+ *
+ * @param fullFilename  Pointer of filename to clean up.
+ * @param file          Pointer of file to close.
+ */
 void error_clean(char* fullFilename, FILE* file)
 {
     clean_file(fullFilename, file);
     clean_pre_assemble_memory(fullFilename);
 }
 
-
+/*
+ * Perform the pre assembly step
+ * 	Expands macros
+ * 	Checks for line length and syntax errors
+ * 	Writes processed lines to a pre assembly file
+ *
+ * @param file               Pointer to original source file pointer.
+ * @param filename           Pointer to base filename.
+ * @param result             represents exit state of function.
+ * @param macros             Pointer to list of macros.
+ * @param saved_words        Array of reserved word.
+ * @param saved_words_count  Couner for reserved words.
+ * @return File pointer to pre-assembled file on success or NULL on error.
+ */
 FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char** saved_words, int saved_words_count)
 {
-    int found_error = 0;
-    int is_reading_macro = 0;
-    int line_number = 0;
-    char buffer[MAX_LINE_LENGTH] = {0};
-    char* ptr;
-    Macro* current_macro = NULL;
-    FILE* pre_assemble_file;
-    int name_len = 0;
-    int old_len = 0;
-    int line_len = 0;
-    char* temp;
+    int found_error = 0; /* Whether there are errors in current line */
+    int is_reading_macro = 0; /* Whether currently reading a macro body */
+    int line_number = 0; /* Current line number in base file */
+    char buffer[MAX_LINE_LENGTH] = {0}; /* Current line buffer */
+    char* ptr; /* Pointer to change line buffer */
+    Macro* current_macro = NULL; /* Pointer to the current macro */
+    FILE* pre_assemble_file; /* Output the pre assembled file */
+    int name_len = 0; /* Length of macro name */
+    int old_len = 0; /* Previous length of macro content */
+    int line_len = 0; /* Length of current line buffer */
+    char* temp;  /* Temporary pointer */
 
+	/* Allocate pre assembled filename */
     char* fullFilename = add_extension(filename, "am");
     if (fullFilename == NULL)
     {
         *result = MEMORY_OR_FILE_ERROR;
         return NULL;
     }
+	/* Open pre assembled file */
     pre_assemble_file = fopen(fullFilename, "w+");
     if (pre_assemble_file == NULL)
     {
@@ -67,14 +114,18 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
         return NULL;
     }
 
+	/* Process each line in the base file */
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
     {
         line_number++;
-        ptr = skip_spaces(buffer);
+        ptr = skip_spaces(buffer); /* Skip leading spaces */
 
+		/* Skip comments or empty lines */
         if (*ptr == ';' || *ptr == '\n' || *ptr == '\0')
         {
         } /* skip line */
+
+		/* Expand existing macro if found */
         else if (!is_reading_macro && (current_macro = find_macro(macros, buffer)) != NULL)
         {
             ptr = skip_word(ptr);
@@ -88,10 +139,12 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                 fputs(current_macro->content, pre_assemble_file);
             }
         }
+		/* Define a new macro */
         else if (is_first_word_equal(ptr, "mcro"))
         {
             ptr = skip_word(ptr);
             ptr = skip_spaces(ptr);
+			/* Validate macro name */
             if (is_first_word_in(ptr, saved_words, saved_words_count))
             {
                 found_error = 1;
@@ -108,6 +161,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                 }
                 else
                 {
+					/* Allocate new macro */
                     Macro* new_macro = malloc(sizeof(Macro));
                     if (!new_macro)
                     {
@@ -146,7 +200,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                     is_reading_macro = 1;
                 }
             }
-        }
+        } /* End of macro definition */
         else if (is_first_word_equal(ptr, "mcroend"))
         {
             ptr = skip_word(ptr);
@@ -167,6 +221,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             }
             is_reading_macro = 0;
         }
+		/* Insert line to current macro content */
         else if (is_reading_macro && !found_error)
         {
             old_len = strlen(current_macro->content);
@@ -182,11 +237,13 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             current_macro->content = temp;
             strcat(current_macro->content, buffer);
         }
+		/* Write line to pre assembled file if no error */
         else if (!found_error)
         {
             fputs(buffer, pre_assemble_file);
         }
 
+		/* Check if line length exceeding buffer */
         if (does_line_ended(buffer, file))
         {
             found_error = 1;
@@ -197,6 +254,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
         memset(buffer, '\0', MAX_LINE_LENGTH);
     }
 
+	 /* Free macro being read if file ended unexpectedly */
     if (current_macro != NULL)
     {
         free_macro(current_macro);
