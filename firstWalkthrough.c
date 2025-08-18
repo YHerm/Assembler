@@ -236,6 +236,7 @@ int handle_direct(char* operand, int line_number, int* IC, int command_arr[], in
 
     symbol_reminder->name = symbol_name;
     symbol_reminder->index = *IC - *L + 1;
+	symbol_reminder->line_number = line_number;
 
     if (!append_node(symbol_reminders, symbol_reminder))
     {
@@ -296,6 +297,7 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
 
     symbol_reminder->name = symbol_name;
     symbol_reminder->index = *IC - *L + 1;
+	symbol_reminder->line_number = line_number;
 
     if (!append_node(symbol_reminders, symbol_reminder))
     {
