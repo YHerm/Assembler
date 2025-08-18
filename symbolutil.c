@@ -19,10 +19,10 @@
  */
 Symbol* find_symbol(List* symbols, char* text)
 {
-    Node* ptr = symbols->head;
+    Node* ptr = symbols->head; /* Current node in the iteration */
     while (ptr)
     {
-        Symbol* symbol = ptr->data;
+        Symbol* symbol = ptr->data; /* Current symbol in the iteration */
         if (is_first_word_equal(symbol->name, text)) return symbol;
         ptr = ptr->next;
     }
@@ -55,7 +55,7 @@ int is_symbol_definition(const char* word)
  */
 int is_valid_symbol(char* symbol_name, char* saved_words[], int saved_words_len, List* symbols, int line, List* macros)
 {
-    int count = 0;
+    int count = 0; /* Counter of the symbol name length */
 
     if (strlen(symbol_name) > MAX_SYMBOL_LENGTH)
     {

@@ -9,6 +9,7 @@
  */
 char* add_extension(char* filename, char* extension)
 {
+    /* Char pointer to contain the full name to return */
     char* fullFilename = malloc(strlen(filename) + strlen(extension) + 2); /* 1 for null-terminator '\0', 1 for . */
     if (!fullFilename)
     {
@@ -151,8 +152,8 @@ int is_in(char c, char chars[])
  */
 char* get_word_and_rest_ptr(char** line, char chars_to_skip[])
 {
-    char* start = *line;
-    char* end;
+    char* start = *line; /* Pointer to the start of the returned word (current start after 'chars_to_skip') */
+    char* end; /* Pointer to the end of the returned word (first char after word that is in 'chars_to_skip') */
 
     if (*line == NULL || (*line)[0] == '\0') return NULL;
 

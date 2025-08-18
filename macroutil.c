@@ -15,10 +15,10 @@
  */
 Macro* find_macro(List* macros, char* text)
 {
-    Node* ptr = macros->head;
+    Node* ptr = macros->head; /* Current node in the iteration */
     while (ptr)
     {
-        Macro* macro = ptr->data;
+        Macro* macro = ptr->data; /* Current macro in the iteration */
         if (is_first_word_equal(macro->name, text)) return macro;
         ptr = ptr->next;
     }
