@@ -24,9 +24,9 @@
  */
 void create_entry_file(List* symbols, char* filename)
 {
-    Node* pointer;
+    Node* pointer; /* Pointer for symbol list */
     int has_entries = NOT_FOUND; /* Whether any entry symbol exist */
-    FILE* entry_file;
+    FILE* entry_file; /*  Pointer to the entry file */
     char* full_filename; /* Full filename with extension */
 
     /* Check if at least one symbol is marked as entry */
@@ -76,9 +76,9 @@ void create_entry_file(List* symbols, char* filename)
  */
 void create_extern_file(List* symbols, List* symbol_reminders, char* filename)
 {
-    Node* pointer;
+    Node* pointer; /* Pointer for symbol list */
     int has_externs = NOT_FOUND; /* Whether any entry symbol exist */
-    FILE* extern_file;
+    FILE* extern_file;  /*  Pointer to the extern file */
     char* full_filename; /* Full filename with extension */
 
     /* Check if at least one symbol is marked as extern */
@@ -109,7 +109,7 @@ void create_extern_file(List* symbols, List* symbol_reminders, char* filename)
         Symbol* symb = pointer->data; /* Current symbol */
         if (symb->type == EXTERN)
         {
-            Node* pointer2;
+            Node* pointer2; /* Pointer for symbol reminders */
             for (pointer2 = symbol_reminders->head; pointer2; pointer2 = pointer2->next)
             {
                 SymbolReminder* reminder = pointer2->data; /* Current reminder */

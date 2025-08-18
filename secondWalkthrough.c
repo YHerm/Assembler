@@ -9,8 +9,8 @@
 #include "strutil.h"
 #include "constants.h"
 
-#define FILE_START 1
-#define FIRST_BIT_OF_ADDRESS 2
+#define FILE_START 1 /* The first line of the file */
+#define FIRST_BIT_OF_ADDRESS 2 /* The first bit of the address representation */
 
 /*
  * Process a line to check for and handle the ".entry" directive.
@@ -27,7 +27,7 @@ int line_process_entry(char *line, List *symbols, int line_number) {
     char *first = strtok(line, " \t");  /* First token of the line */
     char *second = strtok(NULL, " \t"); /* Second token of the line */
     char *label; /* Label following ".entry" */
-    Symbol *symb;
+    Symbol *symb; /* Pointer to symbol being processed */
 
     /* Check if the line contains ".entry" in either the first or second token */
     if (!first || ((strcmp(first, ".entry") != 0) && (!second || strcmp(second, ".entry") != 0))) {
@@ -73,7 +73,7 @@ int line_process_entry(char *line, List *symbols, int line_number) {
  * @return GOOD if all addresses resolved successfully or ASSEMBLE_ERROR if a symbol is missing.
  */
 int add_symbols_addresses(List *symbols, List *symbol_reminders ,int command_arr[]) {
-  Node *pointer;
+  Node *pointer; /* Pointer to symbol reminders list */
     for (pointer = symbol_reminders->head; pointer != NULL; pointer = pointer->next) {
        SymbolReminder* current = pointer->data; /* Current reminder being processed */
        Symbol *temp = find_symbol(symbols, current->name); /* Corresponding symbol from table */
