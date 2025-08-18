@@ -6,7 +6,6 @@
 #include "errorutil.h"
 #include "symbolutil.h"
 #include "secondWalkthrough.h"
-#include "strutil.h"
 #include "constants.h"
 
 #define FILE_START 1 /* The first line of the file */
@@ -22,40 +21,46 @@
  * @param line_number  The current line number in the source file.
  * @return GOOD if processed successfully or ASSEMBLE_ERROR on error.
  */
-int line_process_entry(char *line, List *symbols, int line_number) {
-
-    char *first = strtok(line, " \t");  /* First token of the line */
-    char *second = strtok(NULL, " \t"); /* Second token of the line */
-    char *label; /* Label following ".entry" */
-    Symbol *symb; /* Pointer to symbol being processed */
+int line_process_entry(char* line, List* symbols, int line_number)
+{
+    char* first = strtok(line, " \t"); /* First token of the line */
+    char* second = strtok(NULL, " \t"); /* Second token of the line */
+    char* label; /* Label following ".entry" */
+    Symbol* symb; /* Pointer to symbol being processed */
 
     /* Check if the line contains ".entry" in either the first or second token */
-    if (!first || ((strcmp(first, ".entry") != 0) && (!second || strcmp(second, ".entry") != 0))) {
+    if (!first || ((strcmp(first, ".entry") != 0) && (!second || strcmp(second, ".entry") != 0)))
+    {
         return GOOD;
     }
 
     /* Determine which token is the label */
-    if(second && strcmp(second, ".entry") == 0) {
-    label = strtok(NULL, " \t\n");
+    if (second && strcmp(second, ".entry") == 0)
+    {
+        label = strtok(NULL, " \t\n");
     }
-    else {
-    label = second;
+    else
+    {
+        label = second;
     }
 
-    if (!label) {
-        report_error("Entry without a label\n", line_number);
+    if (!label)
+    {
+        report_error("Entry without a label", line_number);
         return ASSEMBLE_ERROR;
     }
 
     /* Look up the symbol in the symbol table */
     symb = find_symbol(symbols, label);
-    if (!symb) {
-        report_error("Entry for undefined symbol\n", line_number);
+    if (!symb)
+    {
+        report_error("Entry for undefined symbol", line_number);
         return ASSEMBLE_ERROR;
     }
 
-    if (symb->type == EXTERN) {
-        report_error("Symbol cannot be both extern and entry\n", line_number);
+    if (symb->type == EXTERN)
+    {
+        report_error("Symbol cannot be both extern and entry", line_number);
         return ASSEMBLE_ERROR;
     }
 
@@ -72,27 +77,32 @@ int line_process_entry(char *line, List *symbols, int line_number) {
  * @param command_arr        Array of machine code commands.
  * @return GOOD if all addresses resolved successfully or ASSEMBLE_ERROR if a symbol is missing.
  */
-int add_symbols_addresses(List *symbols, List *symbol_reminders ,int command_arr[]) {
-  Node *pointer; /* Pointer to symbol reminders list */
-    for (pointer = symbol_reminders->head; pointer != NULL; pointer = pointer->next) {
-       SymbolReminder* current = pointer->data; /* Current reminder being processed */
-       Symbol *temp = find_symbol(symbols, current->name); /* Corresponding symbol from table */
-       if (temp == NULL) {
-           printf("Error Variable '%s' not declared\n", current->name);
-           return ASSEMBLE_ERROR;
+int add_symbols_addresses(List* symbols, List* symbol_reminders, int command_arr[])
+{
+    Node* pointer; /* Pointer to symbol reminders list */
+    for (pointer = symbol_reminders->head; pointer != NULL; pointer = pointer->next)
+    {
+        SymbolReminder* current = pointer->data; /* Current reminder being processed */
+        Symbol* temp = find_symbol(symbols, current->name); /* Corresponding symbol from table */
+        if (temp == NULL)
+        {
+            report_error("Variable not declared", current->line_number);
+            return ASSEMBLE_ERROR;
         }
 
         /* Update command array with addressing type */
-        if (temp->type == EXTERN) {
+        if (temp->type == EXTERN)
+        {
             command_arr[current->index] = E; /* External */
         }
-        else  {
+        else
+        {
             command_arr[current->index] = R; /* Relocatable */
         }
         /* Shift the symbol address into place and add it */
         command_arr[current->index] += (temp->address << FIRST_BIT_OF_ADDRESS);
     }
-return GOOD;
+    return GOOD;
 }
 
 /*
@@ -106,24 +116,29 @@ return GOOD;
  * @param command_arr       Array of machine code.
  * @return GOOD if stage two succeeds or ASSEMBLE_ERROR if errors occur.
  */
-int walkthrough_stage_two(FILE* file, List* symbols, List* symbol_reminders, int command_arr[]) {
-    char line[MAX_LINE_LENGTH];   /* Buffer to store each line read from file */
+int walkthrough_stage_two(FILE* file, List* symbols, List* symbol_reminders, int command_arr[])
+{
+    char line[MAX_LINE_LENGTH]; /* Buffer to store each line read from file */
     int line_number = FILE_START; /* Current line number */
     int success_indicator = GOOD; /* Whether any errors occurred during the stage */
 
     /* Process each line of the file */
-    while (fgets(line, sizeof(line), file)) {
+    while (fgets(line, sizeof(line), file))
+    {
         line_number++;
-        if (line_process_entry(line, symbols, line_number) != GOOD) {
+        if (line_process_entry(line, symbols, line_number) != GOOD)
+        {
             success_indicator = ASSEMBLE_ERROR;
         }
     }
     /* Update symbol references with their addresses */
-    if (add_symbols_addresses(symbols,symbol_reminders ,command_arr) != GOOD) {
+    if (add_symbols_addresses(symbols, symbol_reminders, command_arr) != GOOD)
+    {
         success_indicator = ASSEMBLE_ERROR;
     }
 
-    if (success_indicator != GOOD) {
+    if (success_indicator != GOOD)
+    {
         return ASSEMBLE_ERROR;
     }
 
