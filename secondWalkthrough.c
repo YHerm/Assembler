@@ -78,7 +78,7 @@ int add_symbols_addresses(List *symbols, List *symbol_reminders ,int command_arr
        SymbolReminder* current = pointer->data; /* Current reminder being processed */
        Symbol *temp = find_symbol(symbols, current->name); /* Corresponding symbol from table */
        if (temp == NULL) {
-           printf("Variable not declared\n", current->line_number);
+           report_error("Variable not declared\n", current->line_number);
            return ASSEMBLE_ERROR;
         }
 
