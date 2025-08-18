@@ -5,88 +5,103 @@
 #include "createfiles.h"
 #include "symbolutil.h"
 #include "constants.h"
+#include "strutil.h"
 
-#define EXTERN_EXTENTION "ext"
-#define ENTRY_EXTENTION "ent"
-
+#define EXTERN_EXTENSION "ext"
+#define ENTRY_EXTENSION "ent"
 
 #define NOT_FOUND 0
 #define FOUND 1
 
-void create_entry_file(List *symbols, char *origin_name) {
-
-    Symbol *symb = symbols->head;
+void create_entry_file(List* symbols, char* filename)
+{
+    Node* pointer;
     int has_entries = NOT_FOUND;
+    FILE* entry_file;
+    char* full_filename;
 
-    for (Symbol *validity_checker = symb; validity_checker != NULL; validity_checker = validity_checker->next) {
-        if (validity_checker->is_entry) {
+    for (pointer = symbols->head; has_entries != FOUND && pointer; pointer = pointer->next)
+    {
+        Symbol* symb = pointer->data;
+        if (symb->is_entry)
+        {
             has_entries = FOUND;
         }
     }
-    if (!has_entries) return;
-
-    FILE *file_desc;
-    char *filename = add_extension(origin_name, ENTRY_EXTENTION);
-    file_desc = fopen(filename, "w");
+    if (has_entries == NOT_FOUND) return;
 
 
-    if (file_desc == NULL) {
-        printf("Unable to create or rewrite to file %s.", origin_name);
-        free(filename);
+    full_filename = add_extension(filename, ENTRY_EXTENSION);
+    entry_file = fopen(full_filename, "w");
+
+    if (entry_file == NULL)
+    {
+        printf("Unable to create or rewrite to file %s.", filename);
+        free(full_filename);
         return;
     }
 
-    for (; symb != NULL; symb = symb->next) {
-        if (symb->is_entry) {
-            int placeholder = R;
-            placeholder += (symb->address << FIRST_BIT_OF_ADDRESS);
-            fprintf(file_desc, "%s %d\n", symb->name, placeholder);
+
+    for (pointer = symbols->head; pointer; pointer = pointer->next)
+    {
+        Symbol* symb = pointer->data;
+        if (symb->is_entry)
+        {
+            int define_address = R + (symb->address << FIRST_BIT_OF_ADDRESS);
+            fprintf(entry_file, "%s %d\n", symb->name, define_address);
         }
     }
 
-    fclose(file_desc);
-    free(filename);
-    return;
+    fclose(entry_file);
+    free(full_filename);
 }
 
-
-
-
-
-
-void create_extern_file(List *symbols, List *symbol_reminders, char *origin_name) {
-
-    Symbol *symb = symbols->head;
+void create_extern_file(List* symbols, List* symbol_reminders, char* filename)
+{
+    Node* pointer;
     int has_externs = NOT_FOUND;
+    FILE* extern_file;
+    char* full_filename;
 
-    for (Symbol *validity_checker = symb; validity_checker != NULL; validity_checker = validity_checker->next) {
-         if (validity_checker->type == EXTERN) {
-                has_externs = FOUND;
-            }
+    for (pointer = symbols->head; has_externs != FOUND && pointer; pointer = pointer->next)
+    {
+        Symbol* symb = pointer->data;
+        if (symb->type == EXTERN)
+        {
+            has_externs = FOUND;
         }
-    if (!has_externs) return;
-
-    FILE *file_desc;
-    char *filename = add_extension(origin_name, EXTERN_EXTENTION);
-    file_desc = fopen(filename, "w");
+    }
+    if (has_externs != FOUND) return;
 
 
-    if (file_desc == NULL) {
-        printf("Unable to create or rewrite to file %s.", origin_name);
-        free(filename);
+    full_filename = add_extension(filename, EXTERN_EXTENSION);
+    extern_file = fopen(full_filename, "w");
+
+    if (extern_file == NULL)
+    {
+        printf("Unable to create or rewrite to file %s.", filename);
+        free(full_filename);
         return;
     }
 
-    for (; symb != NULL; symb = symb->next) {
-        if (symb->type == EXTERN) {
-            for (Node *pointer = symbol_reminders->head; pointer != NULL; pointer = pointer->next) {
-                if (strcmp(pointer->name, symb->name) == 0) {
-                    fprintf(file_desc, "%s %d\n", symb->name, pointer->index);
+
+    for (pointer = symbols->head; pointer; pointer = pointer->next)
+    {
+        Symbol* symb = pointer->data;
+        if (symb->type == EXTERN)
+        {
+            Node* pointer2;
+            for (pointer2 = symbol_reminders->head; pointer2; pointer2 = pointer2->next)
+            {
+                SymbolReminder* reminder = pointer2->data;
+                if (strcmp(reminder->name, symb->name) == 0)
+                {
+                    fprintf(extern_file, "%s %d\n", symb->name, reminder->index);
                 }
             }
         }
     }
-    fclose(file_desc);
-    free(filename);
-    return;
+
+    fclose(extern_file);
+    free(full_filename);
 }

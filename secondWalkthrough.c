@@ -22,7 +22,6 @@ int line_process_entry(char *line, List *symbols, int line_number) {
         return GOOD;
     }
 
-
     if(second && strcmp(second, ".entry") == 0) {
     label = strtok(NULL, " \t\n");
     }
@@ -34,8 +33,6 @@ int line_process_entry(char *line, List *symbols, int line_number) {
         report_error("Entry without a label\n", line_number);
         return ASSEMBLE_ERROR;
     }
-
-
 
     Symbol *symb = find_symbol(symbols, label);
     if (!symb) {
@@ -52,15 +49,9 @@ int line_process_entry(char *line, List *symbols, int line_number) {
     return GOOD;
 }
 
-
-
-
-
-
-
 int add_symbols_addresses(List *symbols, List *symbol_reminders ,int result[]) {
     for (Node *pointer = symbol_reminders->head; pointer != NULL; pointer = pointer->next) {
-       SymbolReminder current = pointer->data;
+       SymbolReminder* current = pointer->data;
        Symbol *temp = find_symbol(symbols, current->name);
        if (temp == NULL) {
            printf("Error Variable '%s' not declared\n", current->name);
@@ -77,14 +68,6 @@ int add_symbols_addresses(List *symbols, List *symbol_reminders ,int result[]) {
 return GOOD;
 }
 
-
-
-
-
-
-
-
-
 int walkthrough_stage_two(FILE* file, List* symbols, List* symbol_reminders, int result[]) {
     char line[MAX_LINE_LENGTH];
     int line_number = FILE_START;
@@ -96,7 +79,6 @@ int walkthrough_stage_two(FILE* file, List* symbols, List* symbol_reminders, int
             success_indicator = ASSEMBLE_ERROR;
         }
     }
-
 
     if (add_symbols_addresses(symbols,symbol_reminders ,result) != GOOD) {
         success_indicator = ASSEMBLE_ERROR;
