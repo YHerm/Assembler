@@ -3,13 +3,13 @@
 
 #include "constants.h"
 #include "strutil.h"
-#include "preAssembler.h"
-#include "firstWalkthrough.h"
-#include "secondWalkthrough.h"
+#include "preassembler.h"
+#include "firstwalkthrough.h"
+#include "secondwalkthrough.h"
 #include "macroutil.h"
 #include "symbolutil.h"
 #include "listutil.h"
-#include "createfiles.h"
+#include "filecreator.h"
 
 void print_first_10_bits_twos_complement(int value)
 {

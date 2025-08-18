@@ -2,7 +2,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "createfiles.h"
 #include "symbolutil.h"
 #include "constants.h"
 #include "strutil.h"

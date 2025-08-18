@@ -1,13 +1,13 @@
-#ifndef ASSEMBLER_SECONDWALKTHROUGH_H
-#define ASSEMBLER_SECONDWALKTHROUGH_H
+#ifndef SECONDWALKTHROUGH_H
+#define SECONDWALKTHROUGH_H
 
 #include <stdio.h>
 #include "listutil.h"
 
 /*
  * Perform the second stage of the assembler
- *  Processes entry commands line by line.
- *  Updates command array with correct symbol addresses.
+ * Processes entry commands line by line.
+ * Updates command array with correct symbol addresses.
  *
  * @param file              Input file pointer to the source code.
  * @param symbols           Pointer to the symbol table.
