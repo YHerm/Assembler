@@ -18,7 +18,7 @@ int Line_process_entry(char *line, List *symbols, int lineNumber) {
     char *second = strtok(NULL, " \t");
     char *label;
 
-    if ((!first || first && strcmp(first, ".entry") != 0) ||
+    if ((!first || strcmp(first, ".entry") != 0) ||
         (second && strcmp(second, ".entry") != 0)) {
 
         return GOOD;
@@ -93,10 +93,15 @@ int walkthrough_stage_two(FILE* file, List* symbols, List* symbol_reminders, int
 
     while (fgets(line, sizeof(line), file)) {
         lineNumber++;
-        success_indicator += Line_process_entry(line, symbols, lineNumber);
+        if (Line_process_entry(line, symbols, lineNumber)) {
+            success_indicator = ASSEMBLE_ERROR;
+        }
     }
 
-    success_indicator += add_symbols_addresses(symbols,symbol_reminders ,result);
+
+    if (add_symbols_addresses(symbols,symbol_reminders ,result)) {
+        success_indicator = ASSEMBLE_ERROR;
+    }
 
     if (success_indicator != GOOD) {
         return ASSEMBLE_ERROR;
