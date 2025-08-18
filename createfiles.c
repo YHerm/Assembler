@@ -18,6 +18,29 @@
 #define BITS_FOR_ADDRESS 8
 #define BITS_FOR_VALUE 10
 
+FILE* open_file(char* filename, char* extension, char* mode)
+{
+    char* full_filename = add_extension(filename, extension);
+    FILE* file;
+
+    if (!full_filename)
+    {
+        printf("Memory allocation failed.");
+        return NULL;
+    }
+
+    file = fopen(full_filename, mode);
+    free(full_filename);
+
+    if (!file)
+    {
+        printf("Unable to create file %s.\n", filename);
+        return NULL;
+    }
+
+    return file;
+}
+
 /*
  * Create an entry file containing all symbols marked as entries.
  * Writes each entry name and address into the file.
@@ -31,7 +54,6 @@ void create_entry_file(List* symbols, char* filename)
     Node* pointer; /* Pointer for symbol list */
     int has_entries = NOT_FOUND; /* Whether any entry symbol exist */
     FILE* entry_file; /*  Pointer to the entry file */
-    char* full_filename; /* Full filename with extension */
 
     /* Check if at least one symbol is marked as entry */
     for (pointer = symbols->head; has_entries != FOUND && pointer; pointer = pointer->next)
@@ -44,16 +66,8 @@ void create_entry_file(List* symbols, char* filename)
     }
     if (has_entries == NOT_FOUND) return;
 
-    /* Build full filename with extension and open file */
-    full_filename = add_extension(filename, ENTRY_EXTENSION);
-    entry_file = fopen(full_filename, "w");
-
-    if (entry_file == NULL)
-    {
-        printf("Unable to create or rewrite to file %s.\n", filename);
-        free(full_filename);
-        return;
-    }
+    entry_file = open_file(filename, ENTRY_EXTENSION, "w");
+    if (!entry_file) return;
 
     /* Write all entry symbols and their addresses to the file */
     for (pointer = symbols->head; pointer; pointer = pointer->next)
@@ -66,7 +80,6 @@ void create_entry_file(List* symbols, char* filename)
     }
 
     fclose(entry_file);
-    free(full_filename);
 }
 
 /*
@@ -83,7 +96,6 @@ void create_extern_file(List* symbols, List* symbol_reminders, char* filename)
     Node* pointer; /* Pointer for symbol list */
     int has_externs = NOT_FOUND; /* Whether any entry symbol exist */
     FILE* extern_file; /*  Pointer to the extern file */
-    char* full_filename; /* Full filename with extension */
 
     /* Check if at least one symbol is marked as extern */
     for (pointer = symbols->head; has_externs != FOUND && pointer; pointer = pointer->next)
@@ -96,16 +108,8 @@ void create_extern_file(List* symbols, List* symbol_reminders, char* filename)
     }
     if (has_externs != FOUND) return;
 
-    /* Build full filename with extension and open file */
-    full_filename = add_extension(filename, EXTERN_EXTENSION);
-    extern_file = fopen(full_filename, "w");
-
-    if (extern_file == NULL)
-    {
-        printf("Unable to create or rewrite to file %s.\n", filename);
-        free(full_filename);
-        return;
-    }
+    extern_file = open_file(filename, EXTERN_EXTENSION, "w");
+    if (!extern_file) return;
 
     /* Write extern symbols with their usage indexes */
     for (pointer = symbols->head; pointer; pointer = pointer->next)
@@ -126,7 +130,6 @@ void create_extern_file(List* symbols, List* symbol_reminders, char* filename)
     }
 
     fclose(extern_file);
-    free(full_filename);
 }
 
 int write_two_four_base_words(FILE* object_file, int first_value, int second_value, int first_bits, int second_bits)
@@ -154,25 +157,13 @@ int write_two_four_base_words(FILE* object_file, int first_value, int second_val
     return GOOD;
 }
 
-void clean_file_memory(char* full_filename, FILE* file)
-{
-    fclose(file);
-    remove(full_filename);
-}
-
 void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], char* filename)
 {
-    char* full_filename = add_extension(filename, OBJECT_EXTENSION);
-    FILE* object_file = fopen(full_filename, "w");
     int i;
     int result;
 
-    if (object_file == NULL)
-    {
-        printf("Unable to create or rewrite to file %s.\n", filename);
-        free(full_filename);
-        return;
-    }
+    FILE* object_file = open_file(filename, OBJECT_EXTENSION, "w");
+    if (!object_file) return;
 
     result = write_two_four_base_words(
         object_file,
@@ -184,7 +175,7 @@ void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], cha
     if (result == MEMORY_OR_FILE_ERROR)
     {
         printf("Memory allocation failed.");
-        clean_file_memory(full_filename, object_file);
+        fclose(object_file);
         return;
     }
 
@@ -194,7 +185,7 @@ void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], cha
         if (result == MEMORY_OR_FILE_ERROR)
         {
             printf("Memory allocation failed.");
-            clean_file_memory(full_filename, object_file);
+            fclose(object_file);
             return;
         }
     }
@@ -205,10 +196,10 @@ void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], cha
         if (result == MEMORY_OR_FILE_ERROR)
         {
             printf("Memory allocation failed.");
-            clean_file_memory(full_filename, object_file);
+            fclose(object_file);
             return;
         }
     }
 
-    clean_file_memory(full_filename, object_file);
+    fclose(object_file);
 }
