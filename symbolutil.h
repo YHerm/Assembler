@@ -25,6 +25,7 @@ typedef struct SymbolReminder
 {
     char* name; /* Symbol name */
     int index; /* Index of the symbol in the command array */
+	int line_number; /* The line of the symbol occurance */
 } SymbolReminder;
 
 /*
