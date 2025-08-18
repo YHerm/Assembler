@@ -161,6 +161,9 @@ int main(int argc, char* argv[])
         }
         printf("\n");
 
+        create_entry_file(&symbols, filename);
+        create_extern_file(&symbols, &symbol_reminders, filename);
+
         free_all(&macros, &symbols, &symbol_reminders, memory_arr, command_arr);
         fclose(filePointer);
     }

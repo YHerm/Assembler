@@ -7,8 +7,6 @@
 #define MAX_CODE_VALUE 127
 #define DEFAULT_BASE 10
 
-#define FIRST_BIT_OF_ADDRESS 2
-
 #define MEMORY_OR_FILE_ERROR 2
 #define ASSEMBLE_ERROR 1
 #define GOOD 0

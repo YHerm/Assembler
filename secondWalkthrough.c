@@ -10,7 +10,7 @@
 #include "constants.h"
 
 #define FILE_START 1
-
+#define FIRST_BIT_OF_ADDRESS 2
 
 int line_process_entry(char *line, List *symbols, int line_number) {
 

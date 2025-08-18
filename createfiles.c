@@ -47,7 +47,7 @@ void create_entry_file(List* symbols, char* filename)
         Symbol* symb = pointer->data;
         if (symb->is_entry)
         {
-            int define_address = R + (symb->address << FIRST_BIT_OF_ADDRESS);
+            int define_address = symb->address;
             fprintf(entry_file, "%s %d\n", symb->name, define_address);
         }
     }
