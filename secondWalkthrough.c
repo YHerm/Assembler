@@ -60,18 +60,19 @@ int Line_process_entry(char *line, List *symbols, int linenumber) {
 
 int add_symbols_addresses(List *symbols, List *symbol_reminders ,int result[]) {
     for (Node *pointer = symbol_reminders->head; pointer != NULL; pointer = pointer->next) {
-       Symbol *temp = find_symbol(symbols, pointer->name);
+       SymbolReminder current = pointer->data;
+       Symbol *temp = find_symbol(symbols, current->name);
        if (temp == NULL) {
-           printf("Error Variable '%s' not declared\n", pointer->name);
+           printf("Error Variable '%s' not declared\n", current->name);
            return ASSEMBLE_ERROR;
         }
         if (temp->type == EXTERN) {
-            result[pointer->index] = E;
+            result[current->index] = E;
         }
         else  {
-            result[pointer->index] = R;
+            result[current->index] = R;
         }
-        result[pointer->index]+= (temp->address << FIRST_BIT_OF_ADDRESS);
+        result[current->index]+= (temp->address << FIRST_BIT_OF_ADDRESS);
     }
 return GOOD;
 }
