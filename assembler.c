@@ -5,13 +5,28 @@
 #include "strutil.h"
 #include "preAssembler.h"
 #include "firstWalkthrough.h"
+#include "secondWalkthrough.h"
 #include "macroutil.h"
 #include "symbolutil.h"
 #include "listutil.h"
+#include "createfiles.h"
+
+void print_first_10_bits_twos_complement(int value)
+{
+    unsigned int masked = value & 0x3FF;
+    int i;
+
+    for (i = 9; i >= 0; i--)
+    {
+        unsigned int bit = (masked >> i) & 1;
+        printf("%u", bit);
+    }
+    printf("\n");
+}
 
 void print(Symbol* symbol)
 {
-    printf("%s, %d, %d\n", symbol->name, symbol->address, symbol->type);
+    printf("%s, %d, %d, %d\n", symbol->name, symbol->address, symbol->type, symbol->is_entry);
 } /* delete */
 void printS(SymbolReminder* symbol_reminder)
 {
@@ -56,6 +71,7 @@ int main(int argc, char* argv[])
         List symbol_reminders = {NULL, NULL};
         int IC = 0, DC = 0;
         int* command_arr = NULL;
+        int line_number = 0;
         int* memory_arr = NULL;
         char* filename = argv[i];
         char* fullFilename = add_extension(filename, "as");
@@ -101,8 +117,49 @@ int main(int argc, char* argv[])
         for_each_node(&symbols, (void (*)(void*))print); /* delete */
         printf("Reminders: \n");
         for_each_node(&symbol_reminders, (void (*)(void*))printS); /* delete */
+        printf("Code coding (IC): %d\n", IC);
+        for (line_number = 0; line_number < IC; line_number++)
+        {
+            print_first_10_bits_twos_complement((command_arr)[line_number]);
+        }
+        printf("\n");
+        printf("Memory coding (DC): %d\n", DC);
+        for (line_number = 0; line_number < DC; line_number++)
+        {
+            print_first_10_bits_twos_complement((memory_arr)[line_number]);
+        }
+        printf("\n");
 
         rewind(filePointer);
+
+        result = walkthrough_stage_two(filePointer, &symbols, &symbol_reminders, command_arr);
+
+        if (result != GOOD)
+        {
+            free_all(&macros, &symbols, &symbol_reminders, memory_arr, command_arr);
+            fclose(filePointer);
+        }
+        if (result == MEMORY_OR_FILE_ERROR) return 1;
+        if (result == ASSEMBLE_ERROR) continue;
+
+        printf("\n");
+        printf("Second: \n");
+        printf("Symbols: \n");
+        for_each_node(&symbols, (void (*)(void*))print); /* delete */
+        printf("Reminders: \n");
+        for_each_node(&symbol_reminders, (void (*)(void*))printS); /* delete */
+        printf("Code coding (IC): %d\n", IC);
+        for (line_number = 0; line_number < IC; line_number++)
+        {
+            print_first_10_bits_twos_complement((command_arr)[line_number]);
+        }
+        printf("\n");
+        printf("Memory coding (DC): %d\n", DC);
+        for (line_number = 0; line_number < DC; line_number++)
+        {
+            print_first_10_bits_twos_complement((memory_arr)[line_number]);
+        }
+        printf("\n");
 
         free_all(&macros, &symbols, &symbol_reminders, memory_arr, command_arr);
         fclose(filePointer);

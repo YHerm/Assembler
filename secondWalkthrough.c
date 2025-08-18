@@ -17,6 +17,7 @@ int line_process_entry(char *line, List *symbols, int line_number) {
     char *first = strtok(line, " \t");
     char *second = strtok(NULL, " \t");
     char *label;
+    Symbol *symb;
 
     if (!first || ((strcmp(first, ".entry") != 0) && (!second || strcmp(second, ".entry") != 0))) {
         return GOOD;
@@ -34,7 +35,7 @@ int line_process_entry(char *line, List *symbols, int line_number) {
         return ASSEMBLE_ERROR;
     }
 
-    Symbol *symb = find_symbol(symbols, label);
+    symb = find_symbol(symbols, label);
     if (!symb) {
         report_error("Entry for undefined symbol\n", line_number);
         return ASSEMBLE_ERROR;
@@ -49,8 +50,9 @@ int line_process_entry(char *line, List *symbols, int line_number) {
     return GOOD;
 }
 
-int add_symbols_addresses(List *symbols, List *symbol_reminders ,int result[]) {
-    for (Node *pointer = symbol_reminders->head; pointer != NULL; pointer = pointer->next) {
+int add_symbols_addresses(List *symbols, List *symbol_reminders ,int command_arr[]) {
+  Node *pointer;
+    for (pointer = symbol_reminders->head; pointer != NULL; pointer = pointer->next) {
        SymbolReminder* current = pointer->data;
        Symbol *temp = find_symbol(symbols, current->name);
        if (temp == NULL) {
@@ -58,17 +60,17 @@ int add_symbols_addresses(List *symbols, List *symbol_reminders ,int result[]) {
            return ASSEMBLE_ERROR;
         }
         if (temp->type == EXTERN) {
-            result[current->index] = E;
+            command_arr[current->index] = E;
         }
         else  {
-            result[current->index] = R;
+            command_arr[current->index] = R;
         }
-        result[current->index]+= (temp->address << FIRST_BIT_OF_ADDRESS);
+        command_arr[current->index] += (temp->address << FIRST_BIT_OF_ADDRESS);
     }
 return GOOD;
 }
 
-int walkthrough_stage_two(FILE* file, List* symbols, List* symbol_reminders, int result[]) {
+int walkthrough_stage_two(FILE* file, List* symbols, List* symbol_reminders, int command_arr[]) {
     char line[MAX_LINE_LENGTH];
     int line_number = FILE_START;
     int success_indicator = GOOD;
@@ -80,12 +82,13 @@ int walkthrough_stage_two(FILE* file, List* symbols, List* symbol_reminders, int
         }
     }
 
-    if (add_symbols_addresses(symbols,symbol_reminders ,result) != GOOD) {
+    if (add_symbols_addresses(symbols,symbol_reminders ,command_arr) != GOOD) {
         success_indicator = ASSEMBLE_ERROR;
     }
 
     if (success_indicator != GOOD) {
         return ASSEMBLE_ERROR;
     }
+
     return GOOD;
 }
