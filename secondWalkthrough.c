@@ -12,7 +12,7 @@
 #define FILE_START 1
 
 
-int Line_process_entry(char *line, List *symbols, int linenumber) {
+int line_process_entry(char *line, List *symbols, int line_number) {
 
     char *first = strtok(line, " \t");
     char *second = strtok(NULL, " \t");
@@ -31,7 +31,7 @@ int Line_process_entry(char *line, List *symbols, int linenumber) {
     }
 
     if (!label) {
-        report_error("Entry without a label\n", linenumber);
+        report_error("Entry without a label\n", line_number);
         return ASSEMBLE_ERROR;
     }
 
@@ -39,12 +39,12 @@ int Line_process_entry(char *line, List *symbols, int linenumber) {
 
     Symbol *symb = find_symbol(symbols, label);
     if (!symb) {
-        report_error("Entry for undefined symbol\n", linenumber);
+        report_error("Entry for undefined symbol\n", line_number);
         return ASSEMBLE_ERROR;
     }
 
     if (symb->type == EXTERN) {
-        report_error("Symbol cannot be both extern and entry\n", linenumber);
+        report_error("Symbol cannot be both extern and entry\n", line_number);
         return ASSEMBLE_ERROR;
     }
 
@@ -87,18 +87,18 @@ return GOOD;
 
 int walkthrough_stage_two(FILE* file, List* symbols, List* symbol_reminders, int result[]) {
     char line[MAX_LINE_LENGTH];
-    int linenumber = FILE_START;
+    int line_number = FILE_START;
     int success_indicator = GOOD;
 
     while (fgets(line, sizeof(line), file)) {
-        linenumber++;
-        if (Line_process_entry(line, symbols, linenumber)) {
+        line_number++;
+        if (line_process_entry(line, symbols, line_number) != GOOD) {
             success_indicator = ASSEMBLE_ERROR;
         }
     }
 
 
-    if (add_symbols_addresses(symbols,symbol_reminders ,result)) {
+    if (add_symbols_addresses(symbols,symbol_reminders ,result) != GOOD) {
         success_indicator = ASSEMBLE_ERROR;
     }
 
