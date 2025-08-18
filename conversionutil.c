@@ -3,19 +3,20 @@
 
 char* to_four_base(int value, int bits)
 {
-    char letters[4] = {'a', 'b', 'c', 'd'};
-    int masked_value = value & ((1 << bits) - 1); /* keep only lowest 'bits' */
     int i;
-    int digits = bits / 2;
+    char letters[4] = {'a', 'b', 'c', 'd'};
+    int digits = (bits + 1) / 2; /* number of base-4 digits we can represent */
     char* output = malloc(digits + 1); /* +1 for null terminator */
 
     if (!output) return NULL; /* malloc failed */
 
-    for (i = 0; i < digits; i++)
+    for (i = digits - 1; i >= 0; i--)
     {
-        unsigned int digit = (masked_value >> (bits - 2 - i * 2)) & 0x3;
-        output[i] = letters[digit];
+        int digit = value % 4;        /* extract base-4 digit */
+        output[i] = letters[digit];   /* map 0→a, 1→b, 2→c, 3→d */
+        value /= 4;
     }
+
     output[digits] = '\0'; /* terminate string */
     return output;
 }
