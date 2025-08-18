@@ -13,9 +13,9 @@
 #define NOT_FOUND 0
 #define FOUND 1
 
-static void create_entry_file(List *symbolTable, char *originName) {
+void create_entry_file(List *symbols, char *originName) {
 
-    Symbol *symb = symbolTable->head;
+    Symbol *symb = symbols->head;
     int has_entries = NOT_FOUND;
 
     for (Symbol *validity_checker = symb; validity_checker != NULL; validity_checker = validity_checker->next) {
@@ -52,9 +52,9 @@ static void create_entry_file(List *symbolTable, char *originName) {
 
 
 
-static void create_extern_file(List *symbolTable, List *indexlist, char *originName) {
+void create_extern_file(List *symbols, List *symbol_reminders, char *originName) {
 
-    Symbol *symb = symbolTable->head;
+    Symbol *symb = symbols->head;
     int has_externs = NOT_FOUND;
 
     for (Symbol *validity_checker = symb; validity_checker != NULL; validity_checker = validity_checker->next) {
@@ -76,7 +76,7 @@ static void create_extern_file(List *symbolTable, List *indexlist, char *originN
 
     for (; symb != NULL; symb = symb->next) {
         if (symb->type == EXTERN) {
-            for (Node *pointer = indexlist->head; pointer != NULL; pointer = pointer->next) {
+            for (Node *pointer = symbol_reminders->head; pointer != NULL; pointer = pointer->next) {
                 if (strcmp(pointer->name, symb->name) == 0) {
                     fprintf(file_desc, "%s %d\n", symb->name, pointer->index);
                 }
