@@ -7,6 +7,9 @@
 #include "constants.h"
 #include "macroutil.h"
 
+#define MACRO_DEFINE "mcro"
+#define MACRO_DEFINE_END "mcroend"
+
 /*
  * Skip the rest of the current line in a file if it exceeds the buffer size.
  *
@@ -15,7 +18,7 @@
  */
 void skip_line(char buffer[], FILE* file)
 {
-	/* Continue reading lines until newline is found or the file has ended */
+    /* Continue reading lines until newline is found or the file has ended */
     while (strchr(buffer, '\n') == NULL && !feof(file))
     {
         memset(buffer, '\0', MAX_LINE_LENGTH);
@@ -48,16 +51,6 @@ void clean_file_memory(char* full_filename, FILE* file)
 }
 
 /*
- * Free memory allocated for the pre assembled filename.
- *
- * @param full_filename  Pointer to filename string.
- */
-void clean_pre_assemble_memory(char* full_filename)
-{
-    free(full_filename);
-}
-
-/*
  * Perform full cleanup after an error during pre-assembly:
  * closes the file and frees allocated memory.
  *
@@ -67,21 +60,87 @@ void clean_pre_assemble_memory(char* full_filename)
 void error_clean(char* full_filename, FILE* file)
 {
     clean_file_memory(full_filename, file);
-    clean_pre_assemble_memory(full_filename);
+    free(full_filename);
+}
+
+FILE* memory_file_error(char* full_filename, FILE* file, int* result)
+{
+    error_clean(full_filename, file);
+    *result = MEMORY_OR_FILE_ERROR;
+    return NULL;
+}
+
+int write_macro_content(Macro* macro, FILE* file, char* line, int line_number)
+{
+    if (!is_line_empty(line))
+    {
+        report_error("Unexpected characters after macro keyword", line_number);
+        return 1;
+    }
+
+    fputs(macro->content, file);
+    return 0;
+}
+
+int is_macro_definition(char* line)
+{
+    return is_first_word_equal(line, MACRO_DEFINE);
+}
+
+int is_macro_definition_end(char* line)
+{
+    return is_first_word_equal(line, MACRO_DEFINE_END);
+}
+
+Macro* define_macro(char* line, char** saved_words, int saved_words_count, int* status, int line_number)
+{
+    char* word_begin = line;
+    Macro* macro;
+
+    /* Validate macro name */
+    if (is_first_word_in(line, saved_words, saved_words_count))
+    {
+        report_error("Macro name is a reserved word", line_number);
+        *status = ASSEMBLE_ERROR;
+        return NULL;
+    }
+
+    line = skip_word(line);
+
+    if (!is_line_empty(line))
+    {
+        report_error("Character appear in the same line as macro declaration", line_number);
+        *status = ASSEMBLE_ERROR;
+        return NULL;
+    }
+
+    macro = allocate_macro(word_begin, line - word_begin);
+    if (!macro)
+    {
+        *status = MEMORY_OR_FILE_ERROR;
+        return NULL;
+    }
+
+    return macro;
+}
+
+int is_comment_line(char* line)
+{
+    return *skip_spaces(line) == ';';
 }
 
 /*
- * Perform the pre assembly step
+ * Perform the pre-assembled step
  * 	Expands macros
  * 	Checks for line length and syntax errors
- * 	Writes processed lines to a pre assembly file
+ * 	Writes processed lines to a pre-assembled file
  *
  * @param file               Pointer to original source file pointer.
  * @param filename           Pointer to base filename.
  * @param result             represents exit state of function.
  * @param macros             Pointer to list of macros.
  * @param saved_words        Array of reserved word.
- * @param saved_words_count  Couner for reserved words.
+ * @param saved_words_count  Counter for reserved words.
  * @return File pointer to pre-assembled file on success or NULL on error.
  */
 FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char** saved_words, int saved_words_count)
@@ -90,15 +149,10 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
     int is_reading_macro = 0; /* Whether currently reading a macro body */
     int line_number = 0; /* Current line number in base file */
     char buffer[MAX_LINE_LENGTH] = {0}; /* Current line buffer */
-    char* ptr; /* Pointer to change line buffer */
     Macro* current_macro = NULL; /* Pointer to the current macro */
     FILE* pre_assemble_file; /* Output the pre assembled file */
-    int name_len = 0; /* Length of macro name */
-    int old_len = 0; /* Previous length of macro content */
-    int line_len = 0; /* Length of current line buffer */
-    char* temp;  /* Temporary pointer */
 
-	/* Allocate pre assembled filename */
+    /* Allocate pre-assembled filename */
     char* full_filename = add_extension(filename, "am");
     if (full_filename == NULL)
     {
@@ -106,103 +160,52 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
         return NULL;
     }
 
-    /* Open pre assembled file */
+    /* Open pre-assembled file */
     pre_assemble_file = fopen(full_filename, "w+");
     if (pre_assemble_file == NULL)
     {
         printf("Error creating file %s\n", full_filename);
+        free(full_filename);
         *result = MEMORY_OR_FILE_ERROR;
         return NULL;
     }
 
-	/* Process each line in the base file */
+    /* Process each line in the base file */
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
     {
+        char* ptr = skip_spaces(buffer); /* Pointer to go through line buffer */
         line_number++;
-        ptr = skip_spaces(buffer); /* Skip leading spaces */
 
-		/* Skip comments or empty lines */
-        if (*ptr == ';' || *ptr == '\n' || *ptr == '\0')
+        /* Skip comments or empty lines */
+        if (is_comment_line(ptr) || is_line_empty(ptr))
         {
         }
 
-		/* Expand existing macro if found */
-        else if (!is_reading_macro && (current_macro = find_macro(macros, buffer)) != NULL)
+        /* Write to file existing macro content */
+        else if (!is_reading_macro && ((current_macro = find_macro(macros, buffer))))
         {
             ptr = skip_word(ptr);
-            if (!is_line_empty(ptr))
-            {
-                found_error = 1;
-                report_error("Unexpected characters after macro keyword", line_number);
-            }
-            else
-            {
-                fputs(current_macro->content, pre_assemble_file);
-            }
+            found_error = write_macro_content(current_macro, pre_assemble_file, ptr, line_number);
         }
-		/* Define a new macro */
-        else if (is_first_word_equal(ptr, "mcro"))
+
+        /* Define a new macro */
+        else if (is_macro_definition(ptr))
         {
+            int status;
             ptr = skip_word(ptr);
             ptr = skip_spaces(ptr);
-			/* Validate macro name */
-            if (is_first_word_in(ptr, saved_words, saved_words_count))
+
+            current_macro = define_macro(ptr, saved_words, saved_words_count, &status, line_number);
+            if (status == MEMORY_OR_FILE_ERROR)
             {
-                found_error = 1;
-                report_error("Macro name is illegal", line_number);
+                return memory_file_error(full_filename, pre_assemble_file, result);
             }
-            else
-            {
-                char* word_begin = ptr;
-                ptr = skip_word(ptr);
-                if (!is_line_empty(ptr))
-                {
-                    found_error = 1;
-                    report_error("Character appear in the same line as macro declaration", line_number);
-                }
-                else
-                {
-					/* Allocate new macro */
-                    Macro* new_macro = malloc(sizeof(Macro));
-                    if (!new_macro)
-                    {
-                        printf("Memory allocation failed\n");
-                        error_clean(full_filename, pre_assemble_file);
-                        *result = MEMORY_OR_FILE_ERROR;
-                        return NULL;
-                    }
+            if (status == ASSEMBLE_ERROR) found_error = 1;
+            else is_reading_macro = 1;
+        }
 
-                    name_len = ptr - word_begin;
-                    new_macro->name = malloc(name_len + 1);
-                    if (!new_macro->name)
-                    {
-                        printf("Memory allocation failed for name\n");
-                        free(new_macro);
-                        error_clean(full_filename, pre_assemble_file);
-                        *result = MEMORY_OR_FILE_ERROR;
-                        return NULL;
-                    }
-                    strncpy(new_macro->name, word_begin, name_len);
-                    new_macro->name[name_len] = '\0';
-
-                    new_macro->content = malloc(1);
-                    if (!new_macro->content)
-                    {
-                        printf("Memory allocation failed for name\n");
-                        free(new_macro->name);
-                        free(new_macro);
-                        error_clean(full_filename, pre_assemble_file);
-                        *result = MEMORY_OR_FILE_ERROR;
-                        return NULL;
-                    }
-                    new_macro->content[0] = '\0';
-
-                    current_macro = new_macro;
-                    is_reading_macro = 1;
-                }
-            }
-        } /* End of macro definition */
-        else if (is_first_word_equal(ptr, "mcroend"))
+        /* Finish reading macro */
+        else if (is_macro_definition_end(ptr))
         {
             ptr = skip_word(ptr);
             if (!is_line_empty(ptr))
@@ -210,38 +213,30 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                 found_error = 1;
                 report_error("Character appear in the same line as macroend", line_number);
             }
-            if (current_macro != NULL && !append_node(macros, current_macro))
+            if (current_macro && !append_node(macros, current_macro))
             {
-                error_clean(full_filename, pre_assemble_file);
-                *result = MEMORY_OR_FILE_ERROR;
-                return NULL;
+                return memory_file_error(full_filename, pre_assemble_file, result);
             }
             current_macro = NULL;
             is_reading_macro = 0;
         }
-		/* Insert line to current macro content */
+
+        /* Insert new line to current macro content */
         else if (is_reading_macro && !found_error)
         {
-            old_len = strlen(current_macro->content);
-            line_len = strlen(buffer);
-            temp = realloc(current_macro->content, old_len + line_len + 1); /* +1 for '\n' or '\0' */
-            if (!temp)
+            if (add_content(current_macro, buffer) == MEMORY_OR_FILE_ERROR)
             {
-                printf("Memory allocation failed during macro append\n");
-                error_clean(full_filename, pre_assemble_file);
-                *result = MEMORY_OR_FILE_ERROR;
-                return NULL;
+                return memory_file_error(full_filename, pre_assemble_file, result);
             }
-            current_macro->content = temp;
-            strcat(current_macro->content, buffer);
         }
-		/* Write line to pre assembled file if no error */
+
+        /* Write line to pre-assembled file if no error */
         else if (!found_error)
         {
             fputs(buffer, pre_assemble_file);
         }
 
-		/* Check if line length exceeding buffer */
+        /* Check if line length exceeding buffer and get to its end */
         if (does_line_ended(buffer, file))
         {
             found_error = 1;
@@ -264,7 +259,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
         return NULL;
     }
 
-    clean_pre_assemble_memory(full_filename);
+    free(full_filename);
     *result = GOOD;
     return pre_assemble_file;
 }
