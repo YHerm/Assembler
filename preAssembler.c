@@ -38,7 +38,7 @@ int does_line_ended(char buffer[], FILE* file)
 /*
  * Close a file and remove it from the filesystem.
  *
- * @param fullFilename  Pointer to filename to remove.
+ * @param full_filename  Pointer to filename to remove.
  * @param file          File pointer to close.
  */
 void clean_file(char* fullFilename, FILE* file)
@@ -50,7 +50,7 @@ void clean_file(char* fullFilename, FILE* file)
 /*
  * Free memory allocated for the pre assembled filename.
  *
- * @param fullFilename  Pointer to filename string.
+ * @param full_filename  Pointer to filename string.
  */
 void clean_pre_assemble_memory(char* fullFilename)
 {
@@ -61,7 +61,7 @@ void clean_pre_assemble_memory(char* fullFilename)
  * Perform full cleanup after an error during pre-assembly:
  * closes the file and frees allocated memory.
  *
- * @param fullFilename  Pointer of filename to clean up.
+ * @param full_filename  Pointer of filename to clean up.
  * @param file          Pointer of file to close.
  */
 void error_clean(char* fullFilename, FILE* file)
