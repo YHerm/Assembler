@@ -1,7 +1,6 @@
 #ifndef SYMBOLUTIL_H
 #define SYMBOLUTIL_H
 
-#include "symbolutil.h"
 #include "listutil.h"
 
 #define MAX_SYMBOL_LENGTH 30 /* Maximum length of a symbol name */
