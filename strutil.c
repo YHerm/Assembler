@@ -3,30 +3,62 @@
 #include <string.h>
 #include <stdlib.h>
 
+/*
+ * Allocate a new string by appending an extension to a filename.
+ * Uses malloc(), caller must free(). Example: "file" + "txt" -> "file.txt".
+ */
 char* add_extension(char* filename, char* extension)
 {
+    /* Char pointer to contain the full name to return */
     char* fullFilename = malloc(strlen(filename) + strlen(extension) + 2); /* 1 for null-terminator '\0', 1 for . */
-    if (fullFilename == NULL)
+    if (!fullFilename)
     {
-        printf("Malloc error\n");
+        printf("Memory allocation failed\n");
         return NULL;
     }
     sprintf(fullFilename, "%s.%s", filename, extension);
     return fullFilename;
 }
 
+/*
+ * Advance pointer until first non-space character (excluding '\n').
+ */
 char* skip_spaces(char* str)
 {
     while (*str && isspace(*str) && *str != '\n') str++;
     return str;
 }
 
+/*
+ * Advance pointer until the end of the first word.
+ * Word = continuous sequence of non-space characters.
+ */
 char* skip_word(char* str)
 {
     while (*str && (!isspace(*str) || *str == '\n')) str++;
     return str;
 }
 
+/*
+ * Remove leading/trailing spaces from a string.
+ * Modifies the buffer by inserting '\0' at the new end.
+ */
+char* trim_whitespace(char* line)
+{
+    char* line_end; /* Pointer to the end of the given line */
+
+    line = skip_spaces(line);
+
+    line_end = line + strlen(line) - 1;
+    while (line_end > line && isspace(*line_end)) line_end--;
+    *(line_end + 1) = '\0';
+
+    return line;
+}
+
+/*
+ * Compare if the first words of two strings are equal.
+ */
 int is_first_word_equal(char* str1, char* str2)
 {
     while (*str1 && !isspace(*str1) && *str2 && !isspace(*str2))
@@ -35,18 +67,16 @@ int is_first_word_equal(char* str1, char* str2)
         str1++;
         str2++;
     }
-    return (*str1 == '\0' || isspace(*str1)) && (*str2 == '\0' || isspace(*str2)) ? 1 : 0;
+    return (*str1 == '\0' || isspace(*str1)) && (*str2 == '\0' || isspace(*str2));
 }
 
-int is_line_empty(char *line) {
-    line = skip_spaces(line);
-    return *line == '\n' || *line == '\0';
-}
-
-int is_first_word_in(char* word, char* words[], int len)
+/*
+ * Check if the first word of `word` matches any entry's first word in `words[]`.
+ */
+int is_first_word_in(char* word, char* words[], int words_count)
 {
     int i;
-    for (i = 0; i < len; i++)
+    for (i = 0; i < words_count; i++)
     {
         if (is_first_word_equal(word, words[i]))
         {
@@ -57,10 +87,18 @@ int is_first_word_in(char* word, char* words[], int len)
 }
 
 /*
- * Checks if there are two commas in a row (ignoring spaces) anywhere in the line.
- * Returns SUCCESS if found, otherwise FAIL.
+ * Return 1 if the line has only whitespace/newline, otherwise 0.
  */
-int has_2_consecutive_commas(const char* line)
+int is_line_empty(char* line)
+{
+    line = skip_spaces(line);
+    return *line == '\n' || *line == '\0';
+}
+
+/*
+ * Detect two consecutive commas, ignoring spaces in between.
+ */
+int has_2_consecutive_commas(char* line)
 {
     int i;
     int comma_count = 0; /* Counter for the number of commas found in a row */
@@ -83,26 +121,7 @@ int has_2_consecutive_commas(const char* line)
 }
 
 /*
- * Removes leading and trailing whitespace from a string.
- * Returns a pointer to the trimmed string (the original string is modified).
- */
-char* trim_whitespace(char* line)
-{
-    char* line_end; /* Pointer to the end of the given line */
-
-    line = skip_spaces(line);
-
-    line_end = line + strlen(line) - 1;
-    while (line_end > line && isspace(*line_end)) line_end--;
-
-    *(line_end + 1) = '\0';
-
-    return line;
-}
-
-/*
- * Checks if the line ends with a comma (ignoring spaces).
- * Returns SUCCESS if it does, otherwise FAIL.
+ * Return 1 if last non-space character is a comma.
  */
 int is_ending_with_comma(char* line)
 {
@@ -114,6 +133,9 @@ int is_ending_with_comma(char* line)
     return 0;
 }
 
+/*
+ * Return 1 if character `c` is in the given null-terminated set `chars[]`.
+ */
 int is_in(char c, char chars[])
 {
     while (*chars)
@@ -124,10 +146,14 @@ int is_in(char c, char chars[])
     return 0;
 }
 
+/*
+ * Extract next word from *line, splitting by delimiters in chars_to_skip.
+ * Replaces delimiter with '\0' and advances *line to next position.
+ */
 char* get_word_and_rest_ptr(char** line, char chars_to_skip[])
 {
-    char* start = *line;
-    char* end;
+    char* start = *line; /* Pointer to the start of the returned word (current start after 'chars_to_skip') */
+    char* end; /* Pointer to the end of the returned word (first char after word that is in 'chars_to_skip') */
 
     if (*line == NULL || (*line)[0] == '\0') return NULL;
 
@@ -136,7 +162,8 @@ char* get_word_and_rest_ptr(char** line, char chars_to_skip[])
         start++;
     }
 
-    if (*start == '\0') {
+    if (*start == '\0')
+    {
         *line = start;
         return NULL;
     }
@@ -161,6 +188,7 @@ char* get_word_and_rest_ptr(char** line, char chars_to_skip[])
     return start;
 }
 
+
 /*
  * Returns the next argument in the line, split by commas.
  * It also trims whitespace around the argument.
@@ -173,8 +201,8 @@ char* get_argument(char** ptr)
 }
 
 /*
- * Converts a string to a double. Sets *result to SUCCESS if it's a valid number, otherwise FAIL.
- * Returns the parsed number (or 0 if invalid).
+ * Parse integer from string using given base (strtol).
+ * Sets *status = 0 if valid, 1 if invalid.
  */
 int parse_number(const char* text, int* status, int base)
 {
