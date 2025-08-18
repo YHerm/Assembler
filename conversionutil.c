@@ -1,9 +1,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-char* to_4_base(int value, int bits)
+char* to_four_base(int value, int bits)
 {
-    static const char letters[4] = {'a', 'b', 'c', 'd'};
+    char letters[4] = {'a', 'b', 'c', 'd'};
     int masked_value = value & ((1 << bits) - 1); /* keep only lowest 'bits' */
     int i;
     int digits = bits / 2;
@@ -20,13 +20,19 @@ char* to_4_base(int value, int bits)
     return output;
 }
 
-int digits_in_base2(unsigned int value)
+int get_digits_in_base(int value, int base)
 {
     int digits = 0;
     do
     {
-        value /= 2;
+        value /= base;
         digits++;
-    } while (value > 0);
+    }
+    while (value > 0);
     return digits;
+}
+
+int get_number_of_bits(int value)
+{
+    return get_digits_in_base(value, 2);
 }

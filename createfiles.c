@@ -15,6 +15,8 @@
 #define NOT_FOUND 0
 #define FOUND 1
 
+#define BITS_FOR_ADDRESS 8
+#define BITS_FOR_VALUE 10
 
 /*
  * Create an entry file containing all symbols marked as entries.
@@ -48,7 +50,7 @@ void create_entry_file(List* symbols, char* filename)
 
     if (entry_file == NULL)
     {
-        printf("Unable to create or rewrite to file %s.", filename);
+        printf("Unable to create or rewrite to file %s.\n", filename);
         free(full_filename);
         return;
     }
@@ -80,7 +82,7 @@ void create_extern_file(List* symbols, List* symbol_reminders, char* filename)
 {
     Node* pointer; /* Pointer for symbol list */
     int has_externs = NOT_FOUND; /* Whether any entry symbol exist */
-    FILE* extern_file;  /*  Pointer to the extern file */
+    FILE* extern_file; /*  Pointer to the extern file */
     char* full_filename; /* Full filename with extension */
 
     /* Check if at least one symbol is marked as extern */
@@ -100,7 +102,7 @@ void create_extern_file(List* symbols, List* symbol_reminders, char* filename)
 
     if (extern_file == NULL)
     {
-        printf("Unable to create or rewrite to file %s.", filename);
+        printf("Unable to create or rewrite to file %s.\n", filename);
         free(full_filename);
         return;
     }
@@ -127,40 +129,86 @@ void create_extern_file(List* symbols, List* symbol_reminders, char* filename)
     free(full_filename);
 }
 
+int write_two_four_base_words(FILE* object_file, int first_value, int second_value, int first_bits, int second_bits)
+{
+    char* four_base_word;
+
+    four_base_word = to_four_base(first_value, first_bits);
+    if (!four_base_word)
+    {
+        return MEMORY_OR_FILE_ERROR;
+    }
+    fputs(four_base_word, object_file);
+    free(four_base_word);
+    fputs(" ", object_file);
+
+    four_base_word = to_four_base(second_value, second_bits);
+    if (!four_base_word)
+    {
+        return MEMORY_OR_FILE_ERROR;
+    }
+    fputs(four_base_word, object_file);
+    free(four_base_word);
+    fputs("\n", object_file);
+
+    return GOOD;
+}
+
+void clean_file(char* full_filename, FILE* file)
+{
+    fclose(file);
+    remove(full_filename);
+}
+
 void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], char* filename)
 {
     char* full_filename = add_extension(filename, OBJECT_EXTENSION);
-    FILE* extern_file = fopen(full_filename, "w");
+    FILE* object_file = fopen(full_filename, "w");
     int i;
+    int result;
 
-    if (extern_file == NULL)
+    if (object_file == NULL)
     {
-        printf("Unable to create or rewrite to file %s.", filename);
+        printf("Unable to create or rewrite to file %s.\n", filename);
         free(full_filename);
         return;
     }
 
-    fputs(to_4_base(IC, digits_in_base2(IC)), extern_file);
-    fputs(" ", extern_file);
-    fputs(to_4_base(DC, digits_in_base2(DC)), extern_file);
-    fputs("\n", extern_file);
+    result = write_two_four_base_words(
+        object_file,
+        IC,
+        DC,
+        get_number_of_bits(IC),
+        get_number_of_bits(DC)
+    );
+    if (result == MEMORY_OR_FILE_ERROR)
+    {
+        printf("Memory allocation failed.");
+        clean_file(full_filename, object_file);
+        return;
+    }
 
     for (i = 0; i < IC; i++)
     {
-        fputs(to_4_base(i, 8), extern_file);
-        fputs(" ", extern_file);
-        fputs(to_4_base(command_arr[i], 10), extern_file);
-        fputs("\n", extern_file);
+        result = write_two_four_base_words(object_file, i, command_arr[i], BITS_FOR_ADDRESS, BITS_FOR_VALUE);
+        if (result == MEMORY_OR_FILE_ERROR)
+        {
+            printf("Memory allocation failed.");
+            clean_file(full_filename, object_file);
+            return;
+        }
     }
 
     for (i = 0; i < DC; i++)
     {
-        fputs(to_4_base(i, 8), extern_file);
-        fputs(" ", extern_file);
-        fputs(to_4_base(memory_arr[i], 10), extern_file);
-        fputs("\n", extern_file);
+        result = write_two_four_base_words(object_file, i, memory_arr[i], BITS_FOR_ADDRESS, BITS_FOR_VALUE);
+        if (result == MEMORY_OR_FILE_ERROR)
+        {
+            printf("Memory allocation failed.");
+            clean_file(full_filename, object_file);
+            return;
+        }
     }
 
-    fclose(extern_file);
-    free(full_filename);
+    clean_file(full_filename, object_file);
 }

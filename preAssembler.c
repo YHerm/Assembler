@@ -27,17 +27,16 @@ void clean_file(char* fullFilename, FILE* file)
     remove(fullFilename);
 }
 
-void clean_pre_assemble_memory(char* fullFilename)
+void clean_pre_assemble_memory(char* full_filename)
 {
-    free(fullFilename);
+    free(full_filename);
 }
 
-void error_clean(char* fullFilename, FILE* file)
+void error_clean(char* full_filename, FILE* file)
 {
-    clean_file(fullFilename, file);
-    clean_pre_assemble_memory(fullFilename);
+    clean_file(full_filename, file);
+    clean_pre_assemble_memory(full_filename);
 }
-
 
 FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char** saved_words, int saved_words_count)
 {
@@ -53,16 +52,16 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
     int line_len = 0;
     char* temp;
 
-    char* fullFilename = add_extension(filename, "am");
-    if (fullFilename == NULL)
+    char* full_filename = add_extension(filename, "am");
+    if (full_filename == NULL)
     {
         *result = MEMORY_OR_FILE_ERROR;
         return NULL;
     }
-    pre_assemble_file = fopen(fullFilename, "w+");
+    pre_assemble_file = fopen(full_filename, "w+");
     if (pre_assemble_file == NULL)
     {
-        printf("Error creating file %s\n", fullFilename);
+        printf("Error creating file %s\n", full_filename);
         *result = MEMORY_OR_FILE_ERROR;
         return NULL;
     }
@@ -112,7 +111,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                     if (!new_macro)
                     {
                         printf("Memory allocation failed\n");
-                        error_clean(fullFilename, pre_assemble_file);
+                        error_clean(full_filename, pre_assemble_file);
                         *result = MEMORY_OR_FILE_ERROR;
                         return NULL;
                     }
@@ -123,7 +122,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                     {
                         printf("Memory allocation failed for name\n");
                         free(new_macro);
-                        error_clean(fullFilename, pre_assemble_file);
+                        error_clean(full_filename, pre_assemble_file);
                         *result = MEMORY_OR_FILE_ERROR;
                         return NULL;
                     }
@@ -136,7 +135,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
                         printf("Memory allocation failed for name\n");
                         free(new_macro->name);
                         free(new_macro);
-                        error_clean(fullFilename, pre_assemble_file);
+                        error_clean(full_filename, pre_assemble_file);
                         *result = MEMORY_OR_FILE_ERROR;
                         return NULL;
                     }
@@ -159,7 +158,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             {
                 if (!append_node(macros, current_macro))
                 {
-                    error_clean(fullFilename, pre_assemble_file);
+                    error_clean(full_filename, pre_assemble_file);
                     *result = MEMORY_OR_FILE_ERROR;
                     return NULL;
                 }
@@ -175,7 +174,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             if (!temp)
             {
                 printf("Memory allocation failed during macro append\n");
-                error_clean(fullFilename, pre_assemble_file);
+                error_clean(full_filename, pre_assemble_file);
                 *result = MEMORY_OR_FILE_ERROR;
                 return NULL;
             }
@@ -204,12 +203,12 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
 
     if (found_error)
     {
-        error_clean(fullFilename, pre_assemble_file);
+        error_clean(full_filename, pre_assemble_file);
         *result = ASSEMBLE_ERROR;
         return NULL;
     }
 
-    clean_pre_assemble_memory(fullFilename);
+    clean_pre_assemble_memory(full_filename);
     *result = GOOD;
     return pre_assemble_file;
 }
