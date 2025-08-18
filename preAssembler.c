@@ -21,7 +21,7 @@ int does_line_ended(char buffer[], FILE* file)
     return strchr(buffer, '\n') == NULL && !feof(file);
 }
 
-void clean_file(char* fullFilename, FILE* file)
+void clean_file_memory(char* fullFilename, FILE* file)
 {
     fclose(file);
     remove(fullFilename);
@@ -34,7 +34,7 @@ void clean_pre_assemble_memory(char* full_filename)
 
 void error_clean(char* full_filename, FILE* file)
 {
-    clean_file(full_filename, file);
+    clean_file_memory(full_filename, file);
     clean_pre_assemble_memory(full_filename);
 }
 

@@ -154,7 +154,7 @@ int write_two_four_base_words(FILE* object_file, int first_value, int second_val
     return GOOD;
 }
 
-void clean_file(char* full_filename, FILE* file)
+void clean_file_memory(char* full_filename, FILE* file)
 {
     fclose(file);
     remove(full_filename);
@@ -184,7 +184,7 @@ void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], cha
     if (result == MEMORY_OR_FILE_ERROR)
     {
         printf("Memory allocation failed.");
-        clean_file(full_filename, object_file);
+        clean_file_memory(full_filename, object_file);
         return;
     }
 
@@ -194,7 +194,7 @@ void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], cha
         if (result == MEMORY_OR_FILE_ERROR)
         {
             printf("Memory allocation failed.");
-            clean_file(full_filename, object_file);
+            clean_file_memory(full_filename, object_file);
             return;
         }
     }
@@ -205,10 +205,10 @@ void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], cha
         if (result == MEMORY_OR_FILE_ERROR)
         {
             printf("Memory allocation failed.");
-            clean_file(full_filename, object_file);
+            clean_file_memory(full_filename, object_file);
             return;
         }
     }
 
-    clean_file(full_filename, object_file);
+    clean_file_memory(full_filename, object_file);
 }
