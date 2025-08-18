@@ -12,17 +12,17 @@
 #define FILE_START 0
 
 
-    int Walkthrough_stage_two(FILE* file, List* symbolTable, List* indexlist, int result[]) {
+    int walkthrough_stage_two(FILE* file, List* symbolTable, List* indexList, int result[]) {
         char line[MAX_LINE_LENGTH];
         int lineNumber = FILE_START;
         int success_indicator = GOOD;
 
         while (fgets(line, sizeof(line), file)) {
             lineNumber++;
-            success_indicator += Line_procces_entry(line, symbolTable, lineNumber);
+            success_indicator += Line_process_entry(line, symbolTable, lineNumber);
         }
 
-        success_indicator += add_symbols_adresses(symbolTable,indexlist ,result);
+        success_indicator += add_symbols_addresses(symbolTable,indexList ,result);
 
         if (success_indicator != GOOD) {
         return ASSEMBLE_ERROR;
@@ -31,7 +31,7 @@
     }
 
 
-int Line_procces_entry(char *line, List *symbolTable, int lineNumber) {
+int Line_process_entry(char *line, List *symbolTable, int lineNumber) {
     // line format: ".entry  LABEL"
     char *token = strtok(line, " \t");
     if (!token || strcmp(token, ".entry") != 0) return GOOD; // not an entry line
@@ -47,13 +47,12 @@ int Line_procces_entry(char *line, List *symbolTable, int lineNumber) {
     // look up symbol in table
     Symbol *symb = find_symbol(symbolTable, label);
     if (!symb) {
-        printf("Error entry for undefined symbol '%s'\n", lineNumber, label);
+        print_error("Entry for undefined symbol\n", lineNumber);
         return ASSEMBLE_ERROR;
     }
 
     if (symb->type == EXTERN) {
-        print_error("Symbol cannot be both extern and entry\n",
-               lineNumber);
+        print_error("Symbol cannot be both extern and entry\n", lineNumber);
         return ASSEMBLE_ERROR;
     }
 
@@ -61,7 +60,7 @@ int Line_procces_entry(char *line, List *symbolTable, int lineNumber) {
     return GOOD;
 }
 
-int add_symbols_adresses(List *symbolTable, List *indexlist ,int result[]) {
+int add_symbols_addresses(List *symbolTable, List *indexList ,int result[]) {
     for (Node *pointer = indexList->head; pointer != NULL; pointer = pointer->next) {
        Symbol *temp = find_symbol(symbolTable, pointer->name);
        if (temp == NULL) {
@@ -74,7 +73,7 @@ int add_symbols_adresses(List *symbolTable, List *indexlist ,int result[]) {
         else  {
             result[pointer->index] = R;
         }
-        result[pointer->index]+= (temp->address << FIRST_BIT);;
+        result[pointer->index]+= (temp->address << FIRST_BIT);
     }
 return GOOD;
 }

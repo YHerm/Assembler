@@ -3,8 +3,8 @@
 #define ASSEMBLER_SECONDWALKTHROUGH_H
 
 
-int add_symbols_adresses(Symbol *symbolTable, Node *indexList, int result[]);
-int Line_procces_entry(char *line, Symbol *symbolTable, int lineNumber);
-int Walkthrough_stage_two(FILE* file, List* symbolTable, List indexlist, int result[]);
+int add_symbols_addresses(Symbol *symbolTable, Node *indexList, int result[]);
+int Line_process_entry(char *line, Symbol *symbolTable, int lineNumber);
+int walkthrough_stage_two(FILE* file, List* symbolTable, List indexlist, int result[]);
 
 #endif //ASSEMBLER_SECONDWALKTHROUGH_H
