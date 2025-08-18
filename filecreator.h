@@ -1,5 +1,5 @@
-#ifndef ASSEMBLER_CREATEFILES_H
-#define ASSEMBLER_CREATEFILES_H
+#ifndef FILECREATOR_H
+#define FILECREATOR_H
 
 #include "listutil.h"
 

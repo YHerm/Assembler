@@ -1,54 +1,46 @@
 #include <ctype.h>
 #include <stdio.h>
+#include <stdlib.h>
 
-int is_in(char c, char chars[])
+char* to_four_base(int value, int bits)
 {
-    while (*chars)
+    char letters[4] = {'a', 'b', 'c', 'd'};
+    int digits = (bits + 1) / 2; /* number of base-4 digits we can represent */
+    char* output = malloc(digits + 1); /* +1 for null terminator */
+
+    if (!output) return NULL; /* malloc failed */
+
+    int i;
+    for (i = digits - 1; i >= 0; i--)
     {
-        if (*chars == c) return 1;
-        chars++;
+        int digit = value % 4;        /* extract base-4 digit */
+        output[i] = letters[digit];   /* map 0→a, 1→b, 2→c, 3→d */
+        value /= 4;
     }
-    return 0;
+
+    output[digits] = '\0'; /* terminate string */
+    return output;
 }
 
-char* get_word_and_rest_ptr(char** line, char chars_to_skip[])
+int get_digits_in_base(int value, int base)
 {
-    if (*line == NULL || (*line)[0] == '\0') return NULL;
-
-    char* start = *line;
-    char* end;
-
-    while (*start && is_in(*start, chars_to_skip))
+    int digits = 0;
+    do
     {
-        start++;
+        value /= base;
+        digits++;
     }
+    while (value > 0);
+    return digits;
+}
 
-    if (*start == '\0') {
-        *line = start;
-        return NULL;
-    }
-
-    end = start;
-
-    while (*end && !is_in(*end, chars_to_skip))
-    {
-        end++;
-    }
-
-    if (*end != '\0')
-    {
-        *end = '\0';
-        *line = end + 1;
-    }
-    else
-    {
-        *line = end;
-    }
-
-    return start;
+int get_number_of_bits(int value)
+{
+    return get_digits_in_base(value, 2);
 }
 
 int main() {
-    printf("%d", 1<<4);
+    printf("%s\n", to_four_base(27, get_number_of_bits(27)));
+    printf("%s", to_four_base(27, 10));
     return 0;
 }

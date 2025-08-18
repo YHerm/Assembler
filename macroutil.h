@@ -26,4 +26,7 @@ Macro* find_macro(List* macros, char* text);
  */
 void free_macro(Macro* macro);
 
+Macro* allocate_macro(char* name_begin, int name_length);
+int add_content(Macro* macro, char* line);
+
 #endif

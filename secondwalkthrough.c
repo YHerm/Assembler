@@ -5,7 +5,7 @@
 #include "listutil.h"
 #include "errorutil.h"
 #include "symbolutil.h"
-#include "secondWalkthrough.h"
+#include "secondwalkthrough.h"
 #include "constants.h"
 
 #define FILE_START 1 /* The first line of the file */
