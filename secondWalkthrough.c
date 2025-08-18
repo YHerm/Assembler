@@ -9,26 +9,34 @@
 #include "strutil.h"
 #include "constants.h"
 
-#define FILE_START 0
-
-
-
-
-
+#define FILE_START 1
 
 
 int Line_process_entry(char *line, List *symbols, int lineNumber) {
 
-    char *token = strtok(line, " \t");
-    if (!token || strcmp(token, ".entry") != 0) return GOOD;
+    char *first = strtok(line, " \t");
+    char *second = strtok(NULL, " \t");
+    char *label;
 
-    char *label = strtok(NULL, " \t\n");
+    if ((!first || first && strcmp(first, ".entry") != 0) ||
+        (second && strcmp(second, ".entry") != 0)) {
+
+        return GOOD;
+    }
+
+
+    if(second && strcmp(second, ".entry") == 0) {
+    label = strtok(NULL, " \t\n");
+    }
+    else {
+    label = second;
+    }
+
     if (!label) {
-        report_error("Entry without a label\n", lineNumber);
+        report_error("Entry without a label\n", linenumber);
         return ASSEMBLE_ERROR;
     }
 
-    label = trim_whitespace(label);
 
 
     Symbol *symb = find_symbol(symbols, label);
@@ -65,7 +73,7 @@ int add_symbols_addresses(List *symbols, List *symbol_reminders ,int result[]) {
         else  {
             result[pointer->index] = R;
         }
-        result[pointer->index]+= (temp->address << FIRST_BIT);
+        result[pointer->index]+= (temp->address << FIRST_BIT_OF_ADDRESS);
     }
 return GOOD;
 }
