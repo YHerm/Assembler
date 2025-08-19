@@ -133,7 +133,7 @@ int main(int argc, char* argv[])
         FILE* temp; /* Temporary pointer for pre-assembled file */
         List macros = {NULL, NULL}; /* Macro list */
         List symbols = {NULL, NULL}; /* Symbol table */
-        List symbol_reminders = {NULL, NULL} /* Symbol reminder list */
+        List symbol_reminders = {NULL, NULL}; /* Symbol reminder list */
         int IC = 0, DC = 0; /* Instruction counter, Data counter */
         int* command_arr = NULL; /* Dynamic array for command */
         int* memory_arr = NULL; /* Dynamic array for memory */
