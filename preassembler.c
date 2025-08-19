@@ -63,6 +63,15 @@ void error_clean(char* full_filename, FILE* file)
     free(full_filename);
 }
 
+/*
+ * Handle memory or file allocation error during pre-assembly.
+ * Cleans up resources and sets result to MEMORY_OR_FILE_ERROR.
+ *
+ * @param full_filename  Pointer to filename.
+ * @param file           File pointer to close.
+ * @param result         Pointer to result variable to update.
+ * @return NULL.
+ */
 FILE* memory_file_error(char* full_filename, FILE* file, int* result)
 {
     error_clean(full_filename, file);
@@ -70,32 +79,63 @@ FILE* memory_file_error(char* full_filename, FILE* file, int* result)
     return NULL;
 }
 
+/*
+ * Write the content of a macro into a file if no syntax error is found.
+ *
+ * @param macro       Pointer to the macro.
+ * @param file        Output file pointer.
+ * @param line        Current line content.
+ * @param line_number Current line number in source file.
+ * @return ASSEMBLE on error or GOOD on success.
+ */
 int write_macro_content(Macro* macro, FILE* file, char* line, int line_number)
 {
     if (!is_line_empty(line))
     {
         report_error("Unexpected characters after macro keyword", line_number);
-        return 1;
+        return ASSEMBLE_ERROR;
     }
 
     fputs(macro->content, file);
-    return 0;
+    return GOOD;
 }
 
+/*
+ * Check if the given line is a macro definition.
+ *
+ * @param line  Current line string.
+ * @return Binary flag whether the line is a macro defenition.
+ */
 int is_macro_definition(char* line)
 {
     return is_first_word_equal(line, MACRO_DEFINE);
 }
 
+/*
+ * Check if the given line is a macro definition end.
+ *
+ * @param line  Current line string.
+ * @return Binary flag whether the line starts witha macro definition ending .
+ */
 int is_macro_definition_end(char* line)
 {
     return is_first_word_equal(line, MACRO_DEFINE_END);
 }
 
+/*
+ * Define a new macro from a given line, validating its name and allocating memory.
+ *
+ * @param line              Current line string starting from macro name.
+ * @param saved_words       Array of reserved words.
+ * @param saved_words_count Number of reserved words.
+ * @param status            Output status code.
+ * @param line_number       Current line number in source file.
+ * @return Newly allocated macro pointer on success or NULL on error.
+ */
 Macro* define_macro(char* line, char** saved_words, int saved_words_count, int* status, int line_number)
 {
-    char* word_begin = line;
-    Macro* macro;
+    char* word_begin = line; /* Pointer to beginning of macro name */
+    Macro* macro; /* Pointer to macro */
 
     /* Validate macro name */
     if (is_first_word_in(line, saved_words, saved_words_count))
@@ -114,6 +154,7 @@ Macro* define_macro(char* line, char** saved_words, int saved_words_count, int* 
         return NULL;
     }
 
+   /* Allocate macro structure with the given name */
     macro = allocate_macro(word_begin, line - word_begin);
     if (!macro)
     {
@@ -124,6 +165,12 @@ Macro* define_macro(char* line, char** saved_words, int saved_words_count, int* 
     return macro;
 }
 
+/*
+ * Check if a line is a comment line.
+ *
+ * @param line  Current line string.
+ * @returnFlag base on if the line starts with ';'.
+ */
 int is_comment_line(char* line)
 {
     return *skip_spaces(line) == ';';
