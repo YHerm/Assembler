@@ -625,9 +625,9 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
                 }
 
                 symbol->name = symbol_name;
-                symbol->address = 0; /* delete */
-                symbol->type = 0; /* delete */
-                symbol->is_entry = 0; /* delete */
+                symbol->address = 0;
+                symbol->type = 0;
+                symbol->is_entry = 0;
 
                 if (!append_node(symbols, symbol))
                 {
@@ -968,6 +968,4 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
     fix_addresses(symbols, MEMORY_START_ADDRESS, *IC);
 
     return GOOD;
-    /* todo: make success and fail consistent */
-    /* todo: clean */
 }
