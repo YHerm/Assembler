@@ -236,7 +236,7 @@ int handle_direct(char* operand, int line_number, int* IC, int command_arr[], in
 
     symbol_reminder->name = symbol_name;
     symbol_reminder->index = *IC - *L + 1;
-	symbol_reminder->line_number = line_number;
+    symbol_reminder->line_number = line_number;
 
     if (!append_node(symbol_reminders, symbol_reminder))
     {
@@ -297,7 +297,7 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
 
     symbol_reminder->name = symbol_name;
     symbol_reminder->index = *IC - *L + 1;
-	symbol_reminder->line_number = line_number;
+    symbol_reminder->line_number = line_number;
 
     if (!append_node(symbol_reminders, symbol_reminder))
     {
@@ -368,7 +368,8 @@ int process_operand(int address_option, char* operand, int line_number, int* IC,
     return result;
 }
 
-int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_arr, int* DC, int** memory_arr, char** saved_words,
+int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_arr, int* DC, int** memory_arr,
+                char** saved_words,
                 int saved_words_count, List* symbol_reminders)
 {
     char* data_words[] = {".data", ".string", ".mat"};
@@ -625,7 +626,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
                 ptr++;
                 ptr[strlen(ptr) - 1] = '\0';
 
-                while (*ptr)
+                while (*ptr && isprint(*ptr))
                 {
                     if (!resize_array(memory_arr, DC, 1))
                     {
@@ -633,6 +634,13 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
                     }
                     (*memory_arr)[*DC - 1] = (int)*ptr;
                     ptr++;
+                }
+
+                if (*ptr)
+                {
+                    report_error("Inserted a non print character", line_number);
+                    found_error = 1;
+                    continue;
                 }
 
                 if (!resize_array(memory_arr, DC, 1))
