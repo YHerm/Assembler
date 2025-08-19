@@ -8,24 +8,24 @@
 #include "errorutil.h"
 #include "symbolutil.h"
 
-#define EXTERN_ADDRESS 0
+#define EXTERN_ADDRESS 0   /* Default address placeholder for external symbols */
 
-#define IMMEDIATE 0
-#define DIRECT 1
-#define MAT 2
-#define REGISTER 3
+#define IMMEDIATE 0        /* Addressing mode: immediate (#number) */
+#define DIRECT 1           /* Addressing mode: direct (symbol) */
+#define MAT 2              /* Addressing mode: matrix (symbol[row][col]) */
+#define REGISTER 3         /* Addressing mode: register (r0..r7) */
 
-#define MEMORY_SIZE 256
-#define MEMORY_START 100
+#define MEMORY_SIZE 256    /* Total available memory words */
+#define MEMORY_START 100   /* First memory cell available for code/data */
 
-#define DST_FIRST_BIT 2
-#define SRC_FIRST_BIT 4
-#define OPERATION_FIRST_BIT 6
-#define DST_REG_FIRST_BIT 2
-#define SRC_REG_FIRST_BIT 6
-#define NUM_FIRST_BIT 2
+#define DST_FIRST_BIT 2    /* Bit offset for destination operand encoding */
+#define SRC_FIRST_BIT 4    /* Bit offset for source operand encoding */
+#define OPERATION_FIRST_BIT 6 /* Bit offset for opcode encoding */
+#define DST_REG_FIRST_BIT 2   /* Bit offset for destination register */
+#define SRC_REG_FIRST_BIT 6   /* Bit offset for source register */
+#define NUM_FIRST_BIT 2       /* Bit offset for immediate number encoding */
 
-#define OPERATIONS_COUNT 16
+#define OPERATIONS_COUNT 16   /* Total number of supported operations */
 
 /* Represents an operation in assembly */
 typedef struct Operation
