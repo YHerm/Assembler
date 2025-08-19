@@ -11,16 +11,25 @@
 #define ENTRY_EXTENSION "ent"
 #define OBJECT_EXTENSION "ob"
 
-#define NOT_FOUND 0
-#define FOUND 1
+/* Binary representation for whether a wanted attribute was found */
+#define NOT_FOUND 0 /* The attribute wasnt found */
+#define FOUND 1 /* The attribute was found */
 
-#define BITS_FOR_ADDRESS 8
-#define BITS_FOR_VALUE 10
+#define BITS_FOR_ADDRESS 8 /* Number of bits to represent an address in object file */
+#define BITS_FOR_VALUE 10 /* Number of bits to represent a value in object file */
 
+/*
+ * Opens a file with the given filename and extension.
+ *
+ * @param filename   Base filename.
+ * @param extension  Extension to add.
+ * @param mode       Mode for file openning.
+ * @return Pointer to the opened file or NULL on failure.
+ */
 FILE* open_file(char* filename, char* extension, char* mode)
 {
-    char* full_filename = add_extension(filename, extension);
-    FILE* file;
+    char* full_filename = add_extension(filename, extension); /* Full filename with extension */
+    FILE* file; /* File pointer */
 
     if (!full_filename)
     {
@@ -131,9 +140,19 @@ void create_extern_file(List* symbols, List* symbol_reminders, char* filename)
     fclose(extern_file);
 }
 
+/*
+ * Write two numbers in base 4 abcd format into the object file.
+ *
+ * @param object_file Pointer to the object file.
+ * @param first_value First integer value to encode.
+ * @param second_value Second integer value to encode.
+ * @param first_bits Number of bits to use for first_value.
+ * @param second_bits Number of bits to use for second_value.
+ * @return GOOD if successful or MEMORY_OR_FILE_ERROR on failure.
+ */
 int write_two_four_base_words(FILE* object_file, int first_value, int second_value, int first_bits, int second_bits)
 {
-    char* four_base_word;
+    char* four_base_word; /* Encoded word buffer */
 
     four_base_word = to_four_base(first_value, first_bits);
     if (!four_base_word)
@@ -156,14 +175,28 @@ int write_two_four_base_words(FILE* object_file, int first_value, int second_val
     return GOOD;
 }
 
+/*
+ * Creates an object file that contains
+ *   Instruction count and Data count.
+ *   Encoded to abcd format instruction words.
+ *   Encoded to abcd format data words.
+ *
+ * @param IC          Instruction counter size.
+ * @param command_arr Array of instruction words.
+ * @param DC          Data counter size.
+ * @param memory_arr  Array of data words.
+ * @param filename    Base filename.
+ */
 void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], char* filename)
 {
     int i;
-    int result;
+    int result; /* Status code of write operations */
 
-    FILE* object_file = open_file(filename, OBJECT_EXTENSION, "w");
+
+    FILE* object_file = open_file(filename, OBJECT_EXTENSION, "w");  /* Create object file */
     if (!object_file) return;
 
+    /* Write IC and DC as the first line */
     result = write_two_four_base_words(
         object_file,
         IC,
@@ -178,6 +211,7 @@ void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], cha
         return;
     }
 
+    /* Write all instruction words */
     for (i = 0; i < IC; i++)
     {
         result = write_two_four_base_words(object_file, i, command_arr[i], BITS_FOR_ADDRESS, BITS_FOR_VALUE);
@@ -189,6 +223,7 @@ void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], cha
         }
     }
 
+    /* Write all data words */
     for (i = 0; i < DC; i++)
     {
         result = write_two_four_base_words(object_file, i, memory_arr[i], BITS_FOR_ADDRESS, BITS_FOR_VALUE);

@@ -23,6 +23,19 @@ void create_entry_file(List* symbols, char* filename);
  * @param filename          Base filename to use when creating the extern file.
  */
 void create_extern_file(List* symbols, List* symbol_reminders, char* filename);
+
+/*
+ * Creates an object file that contains
+ *   Instruction count and Data count.
+ *   Encoded to abcd format instruction words.
+ *   Encoded to abcd format data words.
+ *
+ * @param IC          Instruction counter size.
+ * @param command_arr Array of instruction words.
+ * @param DC          Data counter size.
+ * @param memory_arr  Array of data words.
+ * @param filename    Base filename.
+ */
 void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], char* filename);
 
 #endif
