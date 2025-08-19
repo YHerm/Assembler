@@ -23,7 +23,7 @@
  *
  * @param filename   Base filename.
  * @param extension  Extension to add.
- * @param mode       Mode for file openning.
+ * @param mode       Mode for file opening.
  * @return Pointer to the opened file or NULL on failure.
  */
 FILE* open_file(char* filename, char* extension, char* mode)
@@ -83,7 +83,15 @@ void create_entry_file(List* symbols, char* filename)
         Symbol* symb = pointer->data; /* Current symbol */
         if (symb->is_entry)
         {
-            fprintf(entry_file, "%s %d\n", symb->name, symb->address);
+            char* four_base = to_four_base(symb->address, get_number_of_bits(symb->address));
+            /* word contains address in 4 base */
+            if (!four_base) /* Memory error */
+            {
+                printf("Memory allocation failed");
+                return;
+            }
+            fprintf(entry_file, "%s %s\n", symb->name, four_base);
+            free(four_base);
         }
     }
 
@@ -131,7 +139,17 @@ void create_extern_file(List* symbols, List* symbol_reminders, char* filename)
                 SymbolReminder* reminder = pointer2->data; /* Current reminder */
                 if (strcmp(reminder->name, symb->name) == 0)
                 {
-                    fprintf(extern_file, "%s %d\n", symb->name, reminder->index);
+                    /* index of symbol usage in actual memory and not relative to the program */
+                    int index_after_memory_addition = reminder->index + MEMORY_START_ADDRESS;
+                    /* word contains index in 4 base */
+                    char* four_base = to_four_base(index_after_memory_addition, get_number_of_bits(index_after_memory_addition));
+                    if (!four_base) /* Memory error */
+                    {
+                        printf("Memory allocation failed");
+                        return;
+                    }
+                    fprintf(extern_file, "%s %s\n", symb->name, four_base);
+                    free(four_base);
                 }
             }
         }
@@ -193,7 +211,7 @@ void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], cha
     int result; /* Status code of write operations */
 
 
-    FILE* object_file = open_file(filename, OBJECT_EXTENSION, "w");  /* Create object file */
+    FILE* object_file = open_file(filename, OBJECT_EXTENSION, "w"); /* Create object file */
     if (!object_file) return;
 
     /* Write IC and DC as the first line */
@@ -214,7 +232,8 @@ void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], cha
     /* Write all instruction words */
     for (i = 0; i < IC; i++)
     {
-        result = write_two_four_base_words(object_file, i + MEMORY_START_ADDRESS, command_arr[i], BITS_FOR_ADDRESS, BITS_FOR_VALUE);
+        result = write_two_four_base_words(object_file, i + MEMORY_START_ADDRESS, command_arr[i], BITS_FOR_ADDRESS,
+                                           BITS_FOR_VALUE);
         if (result == MEMORY_OR_FILE_ERROR)
         {
             printf("Memory allocation failed.");
@@ -226,7 +245,8 @@ void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], cha
     /* Write all data words */
     for (i = 0; i < DC; i++)
     {
-        result = write_two_four_base_words(object_file, i + MEMORY_START_ADDRESS + IC, memory_arr[i], BITS_FOR_ADDRESS, BITS_FOR_VALUE);
+        result = write_two_four_base_words(object_file, i + MEMORY_START_ADDRESS + IC, memory_arr[i], BITS_FOR_ADDRESS,
+                                           BITS_FOR_VALUE);
         if (result == MEMORY_OR_FILE_ERROR)
         {
             printf("Memory allocation failed.");
