@@ -27,16 +27,25 @@
 
 #define OPERATIONS_COUNT 16
 
+
 typedef struct Operation
 {
-    char* name;
-    int opcode;
-    int src_count;
-    int* src_options;
-    int dst_count;
-    int* dst_options;
+    char* name;  /* Operation name */
+    int opcode; /* Opcode number for encoding */
+    int src_count; /* Number of valid source addressing modes */
+    int* src_options; /* Array of valid source addressing modes */
+    int dst_count; /* Number of valid destination addressing modes */
+    int* dst_options; /* Array of valid destination addressing modes */
 } Operation;
 
+/*
+ * Find an operation definition in the operations table by name.
+ *
+ * @param operations        Array of Operation structs.
+ * @param operations_count  Number of defined operations.
+ * @param word              Instruction name to look for.
+ * @return Pointer to the Operation struct if found or NULL otherwise.
+ */
 Operation* find_operation(Operation operations[], int operations_count, char* word)
 {
     int i;
@@ -50,7 +59,15 @@ Operation* find_operation(Operation operations[], int operations_count, char* wo
     return NULL;
 }
 
-
+/*
+ * Parse and validate an integer from a string ensuring it does not exceed limits.
+ *
+ * @param word       String containing the number.
+ * @param line_number Current line number (for error reporting).
+ * @param number     Output parameter for parsed number.
+ * @param max_value  Maximum allowed absolute value.
+ * @return Binary representation if valid or not.
+ */
 int is_valid_number_parse(char* word, int line_number, int* number, int max_value)
 {
     int status;
@@ -68,9 +85,17 @@ int is_valid_number_parse(char* word, int line_number, int* number, int max_valu
     return 1;
 }
 
+/*
+ * Reallocate an integer array to a larger size.
+ *
+ * @param arr     Pointer to integer array to resize.
+ * @param length  Pointer to current length (updated on success).
+ * @param add     Number of new elements to add.
+ * @return 1 on success 0 on allocation failure.
+ */
 int resize_array(int** arr, int* length, int add)
 {
-    int* temp = realloc(*arr, (*length + add) * sizeof(int));
+    int* temp = realloc(*arr, (*length + add) * sizeof(int)); /* Creates temporary pointer */
     if (temp == NULL)
     {
         return 0;
@@ -80,6 +105,13 @@ int resize_array(int** arr, int* length, int add)
     return 1;
 }
 
+/*
+ * Adjust symbol addresses depending on type.
+ *
+ * @param symbol        Symbol to update.
+ * @param start_address Base starting address.
+ * @param icf           Instruction counter final value.
+ */
 void add_to_address(Symbol* symbol, int start_address, int icf)
 {
     if (symbol->type == DATA)
@@ -92,9 +124,16 @@ void add_to_address(Symbol* symbol, int start_address, int icf)
     }
 }
 
+/*
+ * Fix all symbol addresses in a list by adding the proper offsets.
+ *
+ * @param symbols       List of symbols.
+ * @param start_address Base start address.
+ * @param icf           Instruction counter final value.
+ */
 void fix_addresses(List* symbols, int start_address, int icf)
 {
-    Node* ptr = symbols->head;
+    Node* ptr = symbols->head; /* Pointer through symbol list */
     while (ptr)
     {
         add_to_address(ptr->data, start_address, icf);
@@ -102,10 +141,18 @@ void fix_addresses(List* symbols, int start_address, int icf)
     }
 }
 
-
+/*
+ * Parse matrix operand with brackets label[row][col].
+ *
+ * @param ptr          Pointer to line being parsed.
+ * @param first_word   Output for first bracket word.
+ * @param second_word  Output for second bracket word.
+ * @param line_number  Current line number.
+ * @return 1 on success, 0 on error.
+ */
 int parse_mat_brackets(char** ptr, char** first_word, char** second_word, int line_number)
 {
-    char* word;
+    char* word; /* Current used word */
     *ptr = skip_spaces(*ptr);
 
     if (**ptr != '[' || *(*ptr + 1) == ']' || *(*ptr + 1) == '[')
@@ -148,6 +195,17 @@ int parse_mat_brackets(char** ptr, char** first_word, char** second_word, int li
     return 1;
 }
 
+/*
+ * Parse numeric data for a mat declaration into memory array.
+ *
+ * @param ptr        Pointer to current line position.
+ * @param size       Expected size of matrix.
+ * @param memory_arr Memory array to populate.
+ * @param DC         Data counter.
+ * @param line_number Current line number.
+ * @return 1 on success, 0 on error.
+ */
+
 int parse_mat_data(char** ptr, int size, int* memory_arr, int* DC, int line_number)
 {
     int i;
@@ -177,7 +235,14 @@ int parse_mat_data(char** ptr, int size, int* memory_arr, int* DC, int line_numb
     return 1;
 }
 
-
+/*
+ * Determine addressing mode of an operand.
+ *
+ * @param word            Operand string.
+ * @param registers       Array of register names.
+ * @param registers_count Number of registers.
+ * @return Addressing option code.
+ */
 int get_address_option(char* word, char* registers[], int registers_count)
 {
     if (word[0] == '#')
@@ -189,6 +254,12 @@ int get_address_option(char* word, char* registers[], int registers_count)
     return DIRECT;
 }
 
+/*
+ * Get number of memory cells required by addressing mode.
+ *
+ * @param address_option Addressing mode.
+ * @return Number of memory cells.
+ */
 int get_cell_num_by_address_option(int address_option)
 {
     return address_option == MAT ? 2 : 1;
@@ -898,7 +969,5 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
 
     return GOOD;
     /* todo: make success and fail consistent */
-    /* todo: make lists for gal */
-    /* todo: test all cases */
     /* todo: clean */
 }
