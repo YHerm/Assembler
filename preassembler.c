@@ -104,7 +104,7 @@ int write_macro_content(Macro* macro, FILE* file, char* line, int line_number)
  * Check if the given line is a macro definition.
  *
  * @param line  Current line string.
- * @return Binary flag whether the line is a macro defenition.
+ * @return Binary flag whether the line is a macro definition.
  */
 int is_macro_definition(char* line)
 {
@@ -115,7 +115,7 @@ int is_macro_definition(char* line)
  * Check if the given line is a macro definition end.
  *
  * @param line  Current line string.
- * @return Binary flag whether the line starts witha macro definition ending .
+ * @return Binary flag whether the line starts with a macro definition ending.
  */
 int is_macro_definition_end(char* line)
 {
@@ -192,15 +192,15 @@ int is_comment_line(char* line)
  */
 FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char** saved_words, int saved_words_count)
 {
-    int found_error = GOOD; /* Whether there are errors in current line */
+    int found_error = GOOD; /* Whether there are errors in the file */
     int is_reading_macro = 0; /* Whether currently reading a macro body */
     int line_number = 0; /* Current line number in base file */
     char buffer[MAX_LINE_LENGTH] = {0}; /* Current line buffer */
     Macro* current_macro = NULL; /* Pointer to the current macro */
-    FILE* pre_assemble_file; /* Output the pre assembled file */
+    FILE* pre_assemble_file; /* Output the pre-assembled file */
 
     /* Allocate pre-assembled filename */
-    char* full_filename = add_extension(filename, "am");
+    char* full_filename = add_extension(filename, "am"); /* Represents the full filename (name + extension) */
     if (full_filename == NULL)
     {
         *result = MEMORY_OR_FILE_ERROR;
@@ -238,7 +238,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
         /* Define a new macro */
         else if (is_macro_definition(ptr))
         {
-            int status;
+            int status; /* exit status of 'define_macro' function */
             ptr = skip_word(ptr);
             ptr = skip_spaces(ptr);
 
