@@ -8,7 +8,7 @@
 #include "secondwalkthrough.h"
 #include "constants.h"
 
-#define FILE_START 1 /* The first line of the file */
+#define FILE_START 0 /* The first line of the file */
 #define FIRST_BIT_OF_ADDRESS 2 /* The first bit of the address representation */
 
 /*
@@ -23,9 +23,9 @@
  */
 int line_process_entry(char* line, List* symbols, int line_number)
 {
-    char* first = strtok(line, " \t"); /* First token of the line */
-    char* second = strtok(NULL, " \t"); /* Second token of the line */
-    char* label; /* Label following ".entry" */
+    char* first = strtok(line, " \t\n"); /* First token of the line */
+    char* second = strtok(NULL, " \t\n"); /* Second token of the line */
+    char* label = NULL; /* Label following ".entry" */
     Symbol* symb; /* Pointer to symbol being processed */
 
     /* Check if the line contains ".entry" in either the first or second token */
