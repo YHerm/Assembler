@@ -1,6 +1,65 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+/*
+ * Assembler Project
+ * -----------------
+ * This program implements a two-pass assembler for a custom assembly language.
+ * It takes a source `.as` file and produces the following output files:
+ *   - `.ob` : Encoded machine code and data.
+ *   - `.ext`: List of external symbol references.
+ *   - `.ent`: List of entry symbols.
+ *   - `.am`: The assembly code after macros expand.
+ *
+ * Processing Flow:
+ * 1. Pre-Assembler Stage:
+ *    - Expands macros and validates against reserved words.
+ *	  - Create 'am' file with the assembly code after macros expand.
+ *
+ * 2. First Walkthrough:
+ *    - Reads the source line by line.
+ *    - Builds the symbol table and macro table.
+ *    - Parses directives (.data, .string, .mat, .extern, .entry).
+ *    - Encodes instructions into the command array.
+ *    - Stores raw data into the memory array.
+ *    - Collects symbol references for later resolution.
+ *
+ * 3. Second Walkthrough:
+ *    - Resolves symbol addresses (including extern and entry).
+ *    - Fixes instruction encodings where symbols are used.
+ *
+ * 4. Generates final output files (.ob, .ext, .ent).
+ *
+ * Key Data Structures:
+ * - Symbol:
+ *     Represents a label in the assembly code.
+ *     Contains name, address, type (CODE, DATA, EXTERN), and entry flag.
+ *
+ * - Macro:
+ *     Stores user-defined macros for preprocessing.
+ *
+ * - Node / List:
+ *     Generic linked list implementation used for storing symbols,
+ *     macros, and reminders of unresolved symbols.
+ *
+ * - Operation:
+ *     Represents an instruction (opcode, valid addressing modes, etc.).
+ *
+ * - SymbolReminder:
+ *     Used to track symbol references that must be fixed once the symbol
+ *     addresses are known (after the first walkthrough).
+ *
+ * Error Handling:
+ * - Reports errors (invalid syntax, illegal addressing, memory overflow).
+ * - Stops execution if a critical memory or file error occurs.
+ *
+ * Return Codes:
+ * - GOOD                : Success.
+ * - ASSEMBLE_ERROR      : Syntax/semantic error in source code.
+ * - MEMORY_OR_FILE_ERROR: Memory allocation or file access failure.
+ */
+
+
 #include "constants.h"
 #include "strutil.h"
 #include "preassembler.h"
