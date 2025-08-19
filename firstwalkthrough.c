@@ -92,14 +92,16 @@ void add_to_address(Symbol* symbol, int start_address, int icf)
     }
 }
 
-void fix_addresses(List* symbols, int start_address, int icf)
+void fix_addresses(List* symbols, int start_address, int* IC, int* DC)
 {
     Node* ptr = symbols->head;
     while (ptr)
     {
-        add_to_address(ptr->data, start_address, icf);
+        add_to_address(ptr->data, start_address, *IC);
         ptr = ptr->next;
     }
+    *IC += start_address;
+    *DC += *IC;
 }
 
 
@@ -236,7 +238,7 @@ int handle_direct(char* operand, int line_number, int* IC, int command_arr[], in
 
     symbol_reminder->name = symbol_name;
     symbol_reminder->index = *IC - *L + 1;
-	symbol_reminder->line_number = line_number;
+    symbol_reminder->line_number = line_number;
 
     if (!append_node(symbol_reminders, symbol_reminder))
     {
@@ -297,7 +299,7 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
 
     symbol_reminder->name = symbol_name;
     symbol_reminder->index = *IC - *L + 1;
-	symbol_reminder->line_number = line_number;
+    symbol_reminder->line_number = line_number;
 
     if (!append_node(symbol_reminders, symbol_reminder))
     {
@@ -368,7 +370,8 @@ int process_operand(int address_option, char* operand, int line_number, int* IC,
     return result;
 }
 
-int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_arr, int* DC, int** memory_arr, char** saved_words,
+int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_arr, int* DC, int** memory_arr,
+                char** saved_words,
                 int saved_words_count, List* symbol_reminders)
 {
     char* data_words[] = {".data", ".string", ".mat"};
@@ -886,11 +889,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
         return ASSEMBLE_ERROR;
     }
 
-    fix_addresses(symbols, MEMORY_START_ADDRESS, *IC);
+    fix_addresses(symbols, MEMORY_START_ADDRESS, IC, DC);
 
     return GOOD;
-    /* todo: make success and fail consistent */
-    /* todo: make lists for gal */
-    /* todo: test all cases */
-    /* todo: clean */
 }
