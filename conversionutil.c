@@ -15,20 +15,24 @@ char* to_four_base(int value, int bits)
 {
     int i;
     char letters[BASE_FOUR_VALUE] = {'a', 'b', 'c', 'd'};
-    int digits = (bits + 1) / 2; /* Number of base 4 digits we can represent */
+    int digits = (bits + 1) / 2; /* Number of base-4 digits */
     char* output = malloc(digits + 1); /* +1 for null terminator */
 
-    if (!output) return NULL; /* Malloc failed */
+    /* Mask value into its two's complement representation of "bits" */
+    unsigned int mask = (1u << bits) - 1;   /* e.g. bits=8 => mask=0xFF */
+    unsigned int twos_complement_value = (unsigned int)value & mask;
 
-	/* Convert value to base-4 representation */
+    if (!output) return NULL;
+
+    /* Convert to base-4 */
     for (i = digits - 1; i >= 0; i--)
     {
-        int digit = value % BASE_FOUR_VALUE;        /* Extract base-4 digit */
-        output[i] = letters[digit];   /* Map 0123 to abcd accordingly */
-        value /= BASE_FOUR_VALUE;
+        int digit = twos_complement_value % BASE_FOUR_VALUE;
+        output[i] = letters[digit];
+        twos_complement_value /= BASE_FOUR_VALUE;
     }
 
-    output[digits] = '\0'; /* Terminate string */
+    output[digits] = '\0';
     return output;
 }
 
