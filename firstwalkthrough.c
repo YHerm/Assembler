@@ -614,25 +614,25 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
             }
             else if (is_first_word_equal(word, ".string"))
             {
-                word = get_word_and_rest_ptr(&ptr, " \t\n");
-                if (!word || word[0] != '\"' || word[strlen(word) - 1] != '\"')
+                ptr = trim_whitespace(ptr);
+                if (!word || ptr[0] != '\"' || ptr[strlen(ptr) - 1] != '\"')
                 {
                     report_error("String must start and end with: \" ", line_number);
                     found_error = 1;
                     continue;
                 }
 
-                word[strlen(word) - 1] = '\0';
-                word++;
+                ptr++;
+                ptr[strlen(ptr) - 1] = '\0';
 
-                while (*word)
+                while (*ptr)
                 {
                     if (!resize_array(memory_arr, DC, 1))
                     {
                         return MEMORY_OR_FILE_ERROR;
                     }
-                    (*memory_arr)[*DC - 1] = (int)*word;
-                    word++;
+                    (*memory_arr)[*DC - 1] = (int)*ptr;
+                    ptr++;
                 }
 
                 if (!resize_array(memory_arr, DC, 1))
