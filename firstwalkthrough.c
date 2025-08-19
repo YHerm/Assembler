@@ -8,6 +8,12 @@
 #include "errorutil.h"
 #include "symbolutil.h"
 
+#define DATA_WORD ".data" /* Saved word for data define line */
+#define STRING_WORD ".string" /* Saved word for string define line */
+#define MAT_WORD ".mat" /* Saved word for mat define line */
+#define ENTRY_WORD ".entry" /* Saved word for entry define line */
+#define EXTERN_WORD ".extern" /* Saved word for external symbol define line */
+
 #define EXTERN_ADDRESS 0   /* Default address placeholder for external symbols */
 
 #define IMMEDIATE 0        /* Addressing mode: immediate (#number) */
@@ -398,7 +404,7 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
 
     rows_reg_index = parse_number(first_word + 1, &status, DEFAULT_BASE);
     cols_reg_index = parse_number(second_word + 1, &status, DEFAULT_BASE);
-    command_arr[*IC - *L + 1] = 0; /* todo: add find mat name and delete */
+    command_arr[*IC - *L + 1] = 0;
     command_arr[*IC - *L + 2] = A + (rows_reg_index << SRC_REG_FIRST_BIT) + (cols_reg_index << DST_REG_FIRST_BIT);
 
     symbol_reminder = malloc(sizeof(SymbolReminder));
@@ -523,27 +529,49 @@ int process_operand(int address_option, char* operand, int line_number, int* IC,
     return result;
 }
 
+/*
+ * Perform the first walkthrough of the source file.
+ * Parses each line, validates syntax, processes directives (.data, .string, .mat,
+ * .extern, .entry), and encodes instructions into memory.
+ * Builds the symbol and macro tables, updates IC (instruction counter)
+ * and DC (data counter), and records symbol references for later resolution.
+ *
+ * @param file Input file containing assembly source.
+ * @param symbols List of symbols (symbol table) to populate.
+ * @param macros List of macros to validate against.
+ * @param IC Pointer to instruction counter (updated as instructions are added).
+ * @param command_arr Pointer to array of encoded commands (allocated/expanded).
+ * @param DC Pointer to data counter (updated as data is added).
+ * @param memory_arr Pointer to array holding data segment (allocated/expanded).
+ * @param saved_words Array of reserved words (keywords, directives, registers).
+ * @param saved_words_count Number of reserved words in saved_words.
+ * @param symbol_reminders List of symbol references to resolve later.
+ *
+ * @return GOOD on success, ASSEMBLE_ERROR if errors were found,
+ *         MEMORY_OR_FILE_ERROR on allocation or file read failure.
+ */
 int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_arr, int* DC, int** memory_arr,
                 char** saved_words,
                 int saved_words_count, List* symbol_reminders)
 {
-    char* data_words[] = {".data", ".string", ".mat"};
-    int data_words_count = sizeof(data_words) / sizeof(data_words[0]);
+    char* data_words[] = {DATA_WORD, STRING_WORD, MAT_WORD}; /* all words that represent data coding */
+    int data_words_count = sizeof(data_words) / sizeof(data_words[0]); /* number of data words */
 
-    char* registers[] = {"r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7"};
-    int registers_count = sizeof(registers) / sizeof(registers[0]);
+    char* registers[] = {"r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7"}; /* All available registers names */
+    int registers_count = sizeof(registers) / sizeof(registers[0]); /* Number of available registers */
 
-    int line_number = 0;
-    char buffer[MAX_LINE_LENGTH] = {0};
-    char* word = NULL;
+    int line_number = 0; /* Track line numbers for error reporting */
+    char buffer[MAX_LINE_LENGTH] = {0}; /* Holds current line from file */
+    char* word = NULL; /* Char pointer that helps to parse the line */
 
-    int found_error = 0;
+    int found_error = 0; /* Error flag for this walkthrough */
 
+    /* Possible and common addressing modes */
     int all_address_options[4] = {IMMEDIATE, DIRECT, MAT, REGISTER};
     int all_address_options_except_immediate[3] = {DIRECT, MAT, REGISTER};
     int direct_and_mat[2] = {DIRECT, MAT};
 
-    Operation operations[OPERATIONS_COUNT];
+    Operation operations[OPERATIONS_COUNT]; /* Array of supported operations (opcode + valid addressing modes) */
 
     operations[0].name = "mov";
     operations[0].opcode = 0;
@@ -666,20 +694,23 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
 
     while (fgets(buffer, MAX_LINE_LENGTH, file) != NULL)
     {
-        Operation* operation = NULL;
-        Symbol* symbol = NULL;
-        int double_commas, end_with_comma;
-        char* ptr = buffer;
+        Operation* operation = NULL; /* Pointer to recognized operation */
+        Symbol* symbol = NULL; /* Symbol being defined on this line */
+        int double_commas; /* double_commas - Is there 2 commas next to each-other */
+        int end_with_comma; /* end_with_comma - Does line end with comma */
+        char* ptr = buffer; /* Parsing pointer within the line */
         line_number++;
 
         double_commas = has_2_consecutive_commas(buffer);
         end_with_comma = is_ending_with_comma(buffer);
 
-
         word = get_word_and_rest_ptr(&ptr, " \t\n");
+
+        /* Handle symbol definition (label:) */
         if (is_symbol_definition(word))
         {
-            char* symbol_name;
+            /* Allocate symbol name (strip trailing ':') */
+            char* symbol_name; /* Represents current parsed symbol name */
             symbol_name = malloc(strlen(word));
             if (!symbol_name)
             {
@@ -688,12 +719,16 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
             strncpy(symbol_name, word, strlen(word) - 1);
             symbol_name[strlen(word) - 1] = '\0';
 
+            /* Next word after symbol */
             word = get_word_and_rest_ptr(&ptr, " \t\n");
-            if (word && (strcmp(word, ".entry") == 0 || strcmp(word, ".extern") == 0))
+
+            /* Invalid if symbol is placed before .extern/.entry */
+            if (word && (strcmp(word, ENTRY_WORD) == 0 || strcmp(word, EXTERN_WORD) == 0))
             {
                 report_warning("Symbol define before extern/entry", line_number);
                 free(symbol_name);
             }
+            /* Validate symbol against reserved words/macros */
             else if (!is_valid_symbol(symbol_name, saved_words, saved_words_count, symbols, line_number, macros))
             {
                 free(symbol_name);
@@ -701,6 +736,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
             }
             else
             {
+                /* Create and add symbol to the symbol table */
                 symbol = malloc(sizeof(Symbol));
                 if (!symbol)
                 {
@@ -721,17 +757,20 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
             }
         }
 
-        if (is_first_word_in(word, data_words, data_words_count) || is_first_word_start_with(word, ".mat"))
+        /* Handle data directives (.data, .string, .mat) */
+        if (is_first_word_in(word, data_words, data_words_count) || is_first_word_start_with(word, MAT_WORD))
         {
             if (symbol)
             {
+                /* Symbols before data point to current DC */
                 symbol->address = *DC;
                 symbol->type = DATA;
             }
 
-            if (is_first_word_equal(word, ".data"))
+            if (is_first_word_equal(word, DATA_WORD))
             {
-                int parse_error = 0;
+                /* .data directive: parse comma-separated integers */
+                int parse_error = 0; /* represent if parse error occurred */
 
                 ptr = skip_spaces(ptr);
                 if (double_commas || end_with_comma || ptr[0] == ',')
@@ -751,7 +790,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
 
                 while (!parse_error && word)
                 {
-                    int number;
+                    int number; /* current parsed number */
                     if (!is_valid_number_parse(word, line_number, &number, MAX_DATA_VALUE))
                     {
                         found_error = 1;
@@ -768,8 +807,9 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
                     word = get_argument(&ptr);
                 }
             }
-            else if (is_first_word_equal(word, ".string"))
+            else if (is_first_word_equal(word, STRING_WORD))
             {
+                /* .string directive: store ASCII chars + null terminator */
                 ptr = trim_whitespace(ptr);
                 if (!word || ptr[0] != '\"' || ptr[strlen(ptr) - 1] != '\"')
                 {
@@ -804,18 +844,20 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
                 }
                 (*memory_arr)[*DC - 1] = '\0';
             }
-            else if (is_first_word_start_with(word, ".mat"))
+            else if (is_first_word_start_with(word, MAT_WORD))
             {
-                int rows, cols, size, status;
-                char* first_word;
-                char* second_word;
+                /* .mat directive: allocate rows*cols elements and store values */
+                int rows, cols, size; /* Contains number of rows, columns and total size of the mat */
+                int status; /* Exit status of parse operations */
+                char* first_word; /* First word written in mat brackets (rows bracket) */
+                char* second_word; /* Second word written in mat brackets (columns bracket) */
 
                 /* Get ptr back to be before mat brackets */
                 if (strchr(word, '['))
                 {
                     *(ptr - 1) = ' ';
                     ptr = word;
-                    ptr += strlen(".mat");
+                    ptr += strlen(MAT_WORD);
                 }
 
                 if (!parse_mat_brackets(&ptr, &first_word, &second_word, line_number))
@@ -852,9 +894,10 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
             }
         }
 
-        else if (is_first_word_equal(word, ".extern"))
+        /* Handle .extern directive */
+        else if (is_first_word_equal(word, EXTERN_WORD))
         {
-            char* symbol_name;
+            char* symbol_name; /* The name of the external symbol */
             word = get_word_and_rest_ptr(&ptr, " \t\n");
             if (!is_valid_symbol(word, saved_words, saved_words_count, symbols, line_number, macros))
             {
@@ -895,63 +938,27 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
             }
         }
 
-        else if (is_first_word_equal(word, ".extern"))
-        {
-            char* symbol_name;
-            word = get_word_and_rest_ptr(&ptr, " \t\n");
-            if (!is_valid_symbol(word, saved_words, saved_words_count, symbols, line_number, macros))
-            {
-                found_error = 1;
-                continue;
-            }
-            if (*skip_spaces(ptr) != '\0' && *skip_spaces(ptr) != '\n')
-            {
-                found_error = 1;
-                report_error("Extraneous text after end of line", line_number);
-                continue;
-            }
-
-            symbol_name = malloc(strlen(word) + 1);
-            if (!symbol_name)
-            {
-                return MEMORY_OR_FILE_ERROR;
-            }
-            strncpy(symbol_name, word, strlen(word));
-            symbol_name[strlen(word)] = '\0';
-
-            symbol = malloc(sizeof(Symbol));
-            if (!symbol)
-            {
-                free(symbol_name);
-                return MEMORY_OR_FILE_ERROR;
-            }
-
-            symbol->name = symbol_name;
-            symbol->address = EXTERN_ADDRESS;
-            symbol->type = EXTERN;
-            symbol->is_entry = 0;
-
-            if (!append_node(symbols, symbol))
-            {
-                free_symbol(symbol);
-                return MEMORY_OR_FILE_ERROR;
-            }
-        }
-
-        else if (is_first_word_equal(word, ".entry"))
+        /* Skip entries */
+        else if (is_first_word_equal(word, ENTRY_WORD))
         {
             continue;
         }
 
+        /* Handle instructions (mov, cmp, add, etc.) */
         else if ((operation = find_operation(operations, OPERATIONS_COUNT, word)))
         {
-            int src_address_option = 0;
-            int dst_address_option = 0;
-            char* src = NULL;
-            char* dst = NULL;
-            int L = 0;
-            int is_2_reg = 0;
-            int command_code = 0;
+            /*
+             * Parse operands, validate addressing modes, encode instruction,
+             * and update command array.
+             */
+
+            int src_address_option = 0; /* Address option of source operand in line */
+            int dst_address_option = 0; /* Address option of destination operand in line */
+            char* src = NULL; /* Source operand */
+            char* dst = NULL; /* Destination operand */
+            int L = 0; /* Number of cells to add to the command array */
+            int is_2_reg = 0; /* Is 2 operands are registers */
+            int command_code = 0; /* Will contain the command line coding */
 
             if (symbol)
             {
@@ -969,6 +976,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
 
             L++; /* cell for instruction coding */
 
+            /* Diagnose the address options and size of the operands in the line */
             if (operation->src_count != 0)
             {
                 src = get_argument(&ptr);
@@ -993,12 +1001,14 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
                 return MEMORY_OR_FILE_ERROR;
             }
 
+            /* Code the command line */
             command_code = A;
             command_code += (dst_address_option << DST_FIRST_BIT);
             command_code += (src_address_option << SRC_FIRST_BIT);
             command_code += (operation->opcode << OPERATION_FIRST_BIT);
             (*command_arr)[*IC - L] = command_code;
 
+            /* Code the operands into the array */
             if (operation->src_count != 0)
             {
                 int status = process_operand(src_address_option, src, line_number, IC, (*command_arr), &L, saved_words,
@@ -1057,6 +1067,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
         return ASSEMBLE_ERROR;
     }
 
+    /* Fix symbol addresses now that IC is known */
     fix_addresses(symbols, MEMORY_START_ADDRESS, *IC);
 
     return GOOD;
