@@ -2,45 +2,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-char* to_four_base(int value, int bits)
-{
-    char letters[4] = {'a', 'b', 'c', 'd'};
-    int digits = (bits + 1) / 2; /* number of base-4 digits we can represent */
-    char* output = malloc(digits + 1); /* +1 for null terminator */
-
-    if (!output) return NULL; /* malloc failed */
-
-    int i;
-    for (i = digits - 1; i >= 0; i--)
+int is_first_word_start_with(char* str1, char* str2) {
+    while (*str1 && !isspace(*str1) && *str2 && !isspace(*str2))
     {
-        int digit = value % 4;        /* extract base-4 digit */
-        output[i] = letters[digit];   /* map 0→a, 1→b, 2→c, 3→d */
-        value /= 4;
+        if (*str1 != *str2) return 0;
+        str1++;
+        str2++;
     }
-
-    output[digits] = '\0'; /* terminate string */
-    return output;
-}
-
-int get_digits_in_base(int value, int base)
-{
-    int digits = 0;
-    do
-    {
-        value /= base;
-        digits++;
-    }
-    while (value > 0);
-    return digits;
-}
-
-int get_number_of_bits(int value)
-{
-    return get_digits_in_base(value, 2);
+    return (*str2 == '\0' || isspace(*str2));
 }
 
 int main() {
-    printf("%s\n", to_four_base(27, get_number_of_bits(27)));
-    printf("%s", "אבה");
+    printf("%d\n",is_first_word_start_with(".mat[2][3]", ".mat"));
     return 0;
 }

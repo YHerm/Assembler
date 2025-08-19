@@ -44,6 +44,15 @@ char* trim_whitespace(char* line);
 int is_first_word_equal(char* str1, char* str2);
 
 /*
+ * Returns if the first string starts with the second string.
+ *
+ * @param str1 First string.
+ * @param str2 Second string.
+ * @return 1 if first word starts with the second, 0 otherwise.
+ */
+int is_first_word_start_with(char* str1, char* str2);
+
+/*
  * Check if the first word matches any in a list.
  *
  * @param word String to check.

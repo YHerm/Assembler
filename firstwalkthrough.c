@@ -721,7 +721,7 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
             }
         }
 
-        if (is_first_word_in(word, data_words, data_words_count))
+        if (is_first_word_in(word, data_words, data_words_count) || is_first_word_start_with(word, ".mat"))
         {
             if (symbol)
             {
@@ -804,11 +804,19 @@ int walkthrough(FILE* file, List* symbols, List* macros, int* IC, int** command_
                 }
                 (*memory_arr)[*DC - 1] = '\0';
             }
-            else if (is_first_word_equal(word, ".mat"))
+            else if (is_first_word_start_with(word, ".mat"))
             {
                 int rows, cols, size, status;
                 char* first_word;
                 char* second_word;
+
+                /* Get ptr back to be before mat brackets */
+                if (strchr(word, '['))
+                {
+                    *(ptr - 1) = ' ';
+                    ptr = word;
+                    ptr += strlen(".mat");
+                }
 
                 if (!parse_mat_brackets(&ptr, &first_word, &second_word, line_number))
                 {
