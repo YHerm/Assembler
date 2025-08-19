@@ -214,7 +214,7 @@ void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], cha
     /* Write all instruction words */
     for (i = 0; i < IC; i++)
     {
-        result = write_two_four_base_words(object_file, i, command_arr[i], BITS_FOR_ADDRESS, BITS_FOR_VALUE);
+        result = write_two_four_base_words(object_file, i + MEMORY_START_ADDRESS, command_arr[i], BITS_FOR_ADDRESS, BITS_FOR_VALUE);
         if (result == MEMORY_OR_FILE_ERROR)
         {
             printf("Memory allocation failed.");
@@ -226,7 +226,7 @@ void create_object_file(int IC, int command_arr[], int DC, int memory_arr[], cha
     /* Write all data words */
     for (i = 0; i < DC; i++)
     {
-        result = write_two_four_base_words(object_file, i, memory_arr[i], BITS_FOR_ADDRESS, BITS_FOR_VALUE);
+        result = write_two_four_base_words(object_file, i + MEMORY_START_ADDRESS + IC, memory_arr[i], BITS_FOR_ADDRESS, BITS_FOR_VALUE);
         if (result == MEMORY_OR_FILE_ERROR)
         {
             printf("Memory allocation failed.");
