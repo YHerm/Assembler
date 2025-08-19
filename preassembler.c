@@ -229,7 +229,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
         }
 
         /* Write to file existing macro content */
-        else if (!is_reading_macro && ((current_macro = find_macro(macros, buffer))))
+        else if (!is_reading_macro && ((current_macro = find_macro(macros, ptr))))
         {
             ptr = skip_word(ptr);
             found_error = write_macro_content(current_macro, pre_assemble_file, ptr, line_number);
