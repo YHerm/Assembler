@@ -208,7 +208,7 @@ int parse_mat_brackets(char** ptr, char** first_word, char** second_word, int li
 int parse_mat_data(char** ptr, int size, int* memory_arr, int* DC, int line_number)
 {
     int i;
-    char* word; /* will contain the argument to enter to the mat */
+    char* arg; /* will contain the argument to enter to the mat */
 
     *ptr = skip_spaces(*ptr);
     if (has_2_consecutive_commas(*ptr) || is_ending_with_comma(*ptr) || **ptr == ',')
@@ -217,16 +217,16 @@ int parse_mat_data(char** ptr, int size, int* memory_arr, int* DC, int line_numb
         return 0;
     }
 
-    word = get_argument(ptr);
-    for (i = 0; i < size && word; i++)
+    arg = get_argument(ptr);
+    for (i = 0; i < size && arg; i++)
     {
         int number;
-        if (!is_valid_number_parse(word, line_number, &number, MAX_DATA_VALUE))
+        if (!is_valid_number_parse(arg, line_number, &number, MAX_DATA_VALUE))
         {
             return 0;
         }
         memory_arr[*DC - size + i] = number;
-        word = get_argument(ptr);
+        arg = get_argument(ptr);
     }
 
     for (; i < size; i++) memory_arr[*DC - size + i] = 0;
@@ -367,7 +367,7 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
     char* first_word; /* first value in brackets (rows) */
     char* second_word; /* second value in brackets (columns) */
     int status; /* exit code of parse functions */
-    int rows, cols; /* rows - rows register index, columns - columns register index */
+    int rows_reg_index, cols_reg_index; /* rows_reg_index - rows register index, cols_reg_index - columns register index */
     SymbolReminder* symbol_reminder; /* will contain the new symbol reminder if there are no syntax errors */
     char* symbol_name; /* will contain the new symbol reminder name */
 
@@ -396,10 +396,10 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
         return ASSEMBLE_ERROR;
     }
 
-    rows = parse_number(first_word + 1, &status, DEFAULT_BASE);
-    cols = parse_number(second_word + 1, &status, DEFAULT_BASE);
+    rows_reg_index = parse_number(first_word + 1, &status, DEFAULT_BASE);
+    cols_reg_index = parse_number(second_word + 1, &status, DEFAULT_BASE);
     command_arr[*IC - *L + 1] = 0; /* todo: add find mat name and delete */
-    command_arr[*IC - *L + 2] = A + (rows << SRC_REG_FIRST_BIT) + (cols << DST_REG_FIRST_BIT);
+    command_arr[*IC - *L + 2] = A + (rows_reg_index << SRC_REG_FIRST_BIT) + (cols_reg_index << DST_REG_FIRST_BIT);
 
     symbol_reminder = malloc(sizeof(SymbolReminder));
     if (!symbol_reminder)
