@@ -28,7 +28,7 @@
  */
 FILE* open_file(char* filename, char* extension, char* mode)
 {
-    char* full_filename = add_extension(filename, extension) /* Full filename with extension */
+    char* full_filename = add_extension(filename, extension); /* Full filename with extension */
     FILE* file; /* File pointer */
 
     if (!full_filename)
