@@ -34,7 +34,7 @@ void for_each_node(List* list, void (*func)(void* data));
 
 /*
  * Free all nodes in the list and reset head and tail to NULL.
- * Note: Does not free the data stored in nodes.
+ * Does not free the data stored in nodes.
  *
  * @param list Pointer to the list.
  */
