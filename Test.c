@@ -41,6 +41,6 @@ int get_number_of_bits(int value)
 
 int main() {
     printf("%s\n", to_four_base(27, get_number_of_bits(27)));
-    printf("%s", to_four_base(27, 10));
+    printf("%s", "אבה");
     return 0;
 }
