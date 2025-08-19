@@ -27,10 +27,10 @@
 
 #define OPERATIONS_COUNT 16
 
-
+/* Represents an operation in assembly */
 typedef struct Operation
 {
-    char* name;  /* Operation name */
+    char* name; /* Operation name */
     int opcode; /* Opcode number for encoding */
     int src_count; /* Number of valid source addressing modes */
     int* src_options; /* Array of valid source addressing modes */
@@ -70,7 +70,7 @@ Operation* find_operation(Operation operations[], int operations_count, char* wo
  */
 int is_valid_number_parse(char* word, int line_number, int* number, int max_value)
 {
-    int status;
+    int status; /* exit status of the 'parse_number' function */
     *number = parse_number(word, &status, DEFAULT_BASE);
     if (status)
     {
@@ -133,7 +133,7 @@ void add_to_address(Symbol* symbol, int start_address, int icf)
  */
 void fix_addresses(List* symbols, int start_address, int icf)
 {
-    Node* ptr = symbols->head; /* Pointer through symbol list */
+    Node* ptr = symbols->head; /* Pointer to go through the symbol list */
     while (ptr)
     {
         add_to_address(ptr->data, start_address, icf);
@@ -205,11 +205,10 @@ int parse_mat_brackets(char** ptr, char** first_word, char** second_word, int li
  * @param line_number Current line number.
  * @return 1 on success, 0 on error.
  */
-
 int parse_mat_data(char** ptr, int size, int* memory_arr, int* DC, int line_number)
 {
     int i;
-    char* word;
+    char* word; /* will contain the argument to enter to the mat */
 
     *ptr = skip_spaces(*ptr);
     if (has_2_consecutive_commas(*ptr) || is_ending_with_comma(*ptr) || **ptr == ',')
@@ -265,9 +264,20 @@ int get_cell_num_by_address_option(int address_option)
     return address_option == MAT ? 2 : 1;
 }
 
+/*
+ * Handle an immediate addressing operand (e.g., #5).
+ * Validates the number and stores it in the command array.
+ *
+ * @param operand The operand string.
+ * @param line_number Line number in source for error reporting.
+ * @param IC Instruction counter.
+ * @param command_arr Array of encoded commands.
+ * @param L Remaining length counter.
+ * @return GOOD on success, ASSEMBLE_ERROR on invalid number.
+ */
 int handle_immediate(char* operand, int line_number, int* IC, int command_arr[], int* L)
 {
-    int number;
+    int number; /* parsed number */
     if (!is_valid_number_parse(operand + 1, line_number, &number, MAX_CODE_VALUE))
     {
         return ASSEMBLE_ERROR;
@@ -278,12 +288,28 @@ int handle_immediate(char* operand, int line_number, int* IC, int command_arr[],
     return GOOD;
 }
 
+/*
+ * Handle a direct addressing operand (symbol).
+ * Validates symbol, saves a reminder for later resolution,
+ * and reserves space in the command array.
+ *
+ * @param operand The operand string (symbol).
+ * @param line_number Line number in source.
+ * @param IC Instruction counter.
+ * @param command_arr of Array encoded commands.
+ * @param L Remaining length counter.
+ * @param saved_words List of reserved words.
+ * @param saved_words_count Number of reserved words.
+ * @param macros List of macros.
+ * @param symbol_reminders List of symbol reminders to update later.
+ * @return GOOD on success, error code on failure.
+ */
 int handle_direct(char* operand, int line_number, int* IC, int command_arr[], int* L, char** saved_words,
                   int saved_words_count, List* macros, List* symbol_reminders)
 {
-    List empty = {NULL, NULL};
-    SymbolReminder* symbol_reminder;
-    char* symbol_name;
+    List empty = {NULL, NULL}; /* empty list to not check if equal to existing symbols */
+    SymbolReminder* symbol_reminder; /* will contain the new symbol reminder if there are no syntax errors */
+    char* symbol_name; /* will contain the new symbol reminder name */
 
     if (!is_valid_symbol(operand, saved_words, saved_words_count, &empty, line_number, macros))
     {
@@ -320,16 +346,32 @@ int handle_direct(char* operand, int line_number, int* IC, int command_arr[], in
     return GOOD;
 }
 
+/*
+ * Handle a matrix operand (symbol[row][col]).
+ * Extracts the symbol name, parses the row/col registers,
+ * and stores encoded values in the command array.
+ *
+ * @param operand The operand string.
+ * @param line_number Line number in source.
+ * @param IC Instruction counter.
+ * @param command_arr Array of encoded commands.
+ * @param L Remaining length counter.
+ * @param registers Array of valid register names.
+ * @param registers_count Number of registers.
+ * @param symbol_reminders List of symbol reminders.
+ * @return GOOD on success, error code on failure.
+ */
 int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* L, char** registers, int registers_count,
                List* symbol_reminders)
 {
-    char* first_word;
-    char* second_word;
-    int status, rows, cols;
-    SymbolReminder* symbol_reminder;
-    char* symbol_name;
+    char* first_word; /* first value in brackets (rows) */
+    char* second_word; /* second value in brackets (columns) */
+    int status; /* exit code of parse functions */
+    int rows, cols; /* rows - rows register index, columns - columns register index */
+    SymbolReminder* symbol_reminder; /* will contain the new symbol reminder if there are no syntax errors */
+    char* symbol_name; /* will contain the new symbol reminder name */
 
-    char* temp = operand;
+    char* temp = operand; /* pointer to the mat symbol beginning */
     operand = strchr(operand, '[');
 
     symbol_name = malloc(operand - temp + 1);
@@ -380,25 +422,46 @@ int handle_mat(char* operand, int line_number, int* IC, int command_arr[], int* 
     return GOOD;
 }
 
+/*
+ * Handle a register operand (e.g., r3).
+ * Encodes register number into the command array.
+ *
+ * @param operand The operand string.
+ * @param IC Instruction counter.
+ * @param command_arr Array of encoded commands.
+ * @param L Remaining length counter.
+ * @param is_src 1 if source operand, 0 if destination.
+ * @param is_2_reg 1 if both operands are registers in same word.
+ * @return GOOD on success.
+ */
 int handle_register(char* operand, int* IC, int command_arr[], int* L, int is_src, int is_2_reg)
 {
-    int number, status;
-    number = parse_number(operand + 1, &status, DEFAULT_BASE);
-    number <<= (is_src ? SRC_REG_FIRST_BIT : DST_REG_FIRST_BIT);
+    int register_index; /* the register index */
+    int status; /* exit code of parse functions */
+    register_index = parse_number(operand + 1, &status, DEFAULT_BASE);
+    register_index <<= (is_src ? SRC_REG_FIRST_BIT : DST_REG_FIRST_BIT);
     if (is_2_reg && !is_src)
     {
-        command_arr[*IC - *L] += number;
+        command_arr[*IC - *L] += register_index;
     }
-    else command_arr[*IC - *L + 1] = A + number;
+    else command_arr[*IC - *L + 1] = A + register_index;
     (*L)--;
     return GOOD;
 }
 
+/*
+ * Check if an addressing option is valid for an operation.
+ *
+ * @param address_option Addressing mode (IMMEDIATE, DIRECT, etc.).
+ * @param is_src 1 if source operand, 0 if destination.
+ * @param operation The operation definition.
+ * @return 1 if valid, 0 otherwise.
+ */
 int is_valid_address_option(int address_option, int is_src, Operation* operation)
 {
     int i;
-    int count = is_src ? operation->src_count : operation->dst_count;
-    int* options = is_src ? operation->src_options : operation->dst_options;
+    int count = is_src ? operation->src_count : operation->dst_count; /* number of address options of src/dst operand */
+    int* options = is_src ? operation->src_options : operation->dst_options; /* address options of src/dst operand */
     for (i = 0; i < count; i++)
     {
         if (address_option == options[i])
@@ -409,13 +472,34 @@ int is_valid_address_option(int address_option, int is_src, Operation* operation
     return 0;
 }
 
+/*
+ * Process a single operand according to its addressing mode.
+ * Calls the appropriate handler (immediate, direct, mat, register).
+ *
+ * @param address_option The addressing mode.
+ * @param operand Operand string.
+ * @param line_number Line number in source.
+ * @param IC Instruction counter.
+ * @param command_arr Array of encoded commands.
+ * @param L Remaining length counter.
+ * @param saved_words Reserved words array.
+ * @param saved_words_count Number of reserved words.
+ * @param macros Macro list.
+ * @param registers Register names.
+ * @param registers_count Number of registers.
+ * @param is_src 1 if source operand, 0 if destination.
+ * @param is_2_reg 1 if both operands are registers.
+ * @param operation Operation definition.
+ * @param symbol_reminders List of symbol reminders.
+ * @return GOOD on success, error code on failure.
+ */
 int process_operand(int address_option, char* operand, int line_number, int* IC, int command_arr[], int* L,
                     char** saved_words,
                     int saved_words_count,
                     List* macros, char** registers, int registers_count, int is_src, int is_2_reg, Operation* operation, List*
                     symbol_reminders)
 {
-    int result;
+    int result; /* exit result of handle operand functions */
 
     if (!is_valid_address_option(address_option, is_src, operation))
     {
