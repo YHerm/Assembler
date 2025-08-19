@@ -192,7 +192,7 @@ int is_comment_line(char* line)
  */
 FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char** saved_words, int saved_words_count)
 {
-    int found_error = 0; /* Whether there are errors in current line */
+    int found_error = GOOD; /* Whether there are errors in current line */
     int is_reading_macro = 0; /* Whether currently reading a macro body */
     int line_number = 0; /* Current line number in base file */
     char buffer[MAX_LINE_LENGTH] = {0}; /* Current line buffer */
@@ -247,7 +247,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             {
                 return memory_file_error(full_filename, pre_assemble_file, result);
             }
-            if (status == ASSEMBLE_ERROR) found_error = 1;
+            if (status == ASSEMBLE_ERROR) found_error = ASSEMBLE_ERROR;
             else is_reading_macro = 1;
         }
 
@@ -257,7 +257,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
             ptr = skip_word(ptr);
             if (!is_line_empty(ptr))
             {
-                found_error = 1;
+                found_error = ASSEMBLE_ERROR;
                 report_error("Character appear in the same line as macroend", line_number);
             }
             if (current_macro && !append_node(macros, current_macro))
@@ -269,7 +269,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
         }
 
         /* Insert new line to current macro content */
-        else if (is_reading_macro && !found_error)
+        else if (is_reading_macro && found_error == GOOD)
         {
             if (add_content(current_macro, buffer) == MEMORY_OR_FILE_ERROR)
             {
@@ -278,7 +278,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
         }
 
         /* Write line to pre-assembled file if no error */
-        else if (!found_error)
+        else if (found_error == GOOD)
         {
             fputs(buffer, pre_assemble_file);
         }
@@ -286,7 +286,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
         /* Check if line length exceeding buffer and get to its end */
         if (does_line_ended(buffer, file))
         {
-            found_error = 1;
+            found_error = ASSEMBLE_ERROR;
             report_error("Line exceeds length limit", line_number);
             skip_line(buffer, file);
         }
@@ -299,7 +299,7 @@ FILE* pre_assemble(FILE* file, char* filename, int* result, List* macros, char**
         free_macro(current_macro);
     }
 
-    if (found_error)
+    if (found_error == ASSEMBLE_ERROR)
     {
         error_clean(full_filename, pre_assemble_file);
         *result = ASSEMBLE_ERROR;
