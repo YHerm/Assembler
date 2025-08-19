@@ -11,28 +11,6 @@
 #include "listutil.h"
 #include "filecreator.h"
 
-void print_first_10_bits_twos_complement(int value)
-{
-    unsigned int masked = value & 0x3FF;
-    int i;
-
-    for (i = 9; i >= 0; i--)
-    {
-        unsigned int bit = (masked >> i) & 1;
-        printf("%u", bit);
-    }
-    printf("\n");
-}
-
-void print(Symbol* symbol)
-{
-    printf("%s, %d, %d, %d\n", symbol->name, symbol->address, symbol->type, symbol->is_entry);
-} /* delete */
-void printS(SymbolReminder* symbol_reminder)
-{
-    printf("%s, %d\n", symbol_reminder->name, symbol_reminder->index);
-} /* delete */
-
 void free_all(List* macros, List* symbols, List* symbol_reminders, int* memory_arr, int* command_arr)
 {
     for_each_node(macros, (void (*)(void*))free_macro);
