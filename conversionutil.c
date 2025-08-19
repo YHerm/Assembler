@@ -19,7 +19,7 @@ char* to_four_base(int value, int bits)
     char* output = malloc(digits + 1); /* +1 for null terminator */
 
     /* Mask value into its two's complement representation of "bits" */
-    unsigned int mask = (1u << bits) - 1;   /* e.g. bits=8 => mask=0xFF */
+    unsigned int mask = (1u << bits) - 1;
     unsigned int twos_complement_value = (unsigned int)value & mask;
 
     if (!output) return NULL;
