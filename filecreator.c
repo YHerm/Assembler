@@ -15,14 +15,14 @@
 #define NOT_FOUND 0 /* The attribute wasnt found */
 #define FOUND 1 /* The attribute was found */
 
-#define BITS_FOR_ADDRESS 8
-#define BITS_FOR_VALUE 10
+#define BITS_FOR_ADDRESS 8 /* Number of bits to represent an address in object file */
+#define BITS_FOR_VALUE 10 /* Number of bits to represent a value in object file */
 
 /*
  * Opens a file with the given filename and extension.
  *
  * @param filename   Base filename.
- * @param extension  Extension to add .
+ * @param extension  Extension to add.
  * @param mode       Mode for file openning.
  * @return Pointer to the opened file or NULL on failure.
  */
