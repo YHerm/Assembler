@@ -71,6 +71,23 @@ int is_first_word_equal(char* str1, char* str2)
 }
 
 /*
+ * Returns if the first string starts with the second string.
+ *
+ * @param str1 First string.
+ * @param str2 Second string.
+ * @return 1 if first word starts with the second, 0 otherwise.
+ */
+int is_first_word_start_with(char* str1, char* str2) {
+    while (*str1 && !isspace(*str1) && *str2 && !isspace(*str2))
+    {
+        if (*str1 != *str2) return 0;
+        str1++;
+        str2++;
+    }
+    return (*str2 == '\0' || isspace(*str2));
+}
+
+/*
  * Check if the first word of `word` matches any entry's first word in `words[]`.
  */
 int is_first_word_in(char* word, char* words[], int words_count)
